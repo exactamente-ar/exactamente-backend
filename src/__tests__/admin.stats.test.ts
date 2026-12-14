@@ -1,4 +1,18 @@
-import { test, expect, describe } from 'bun:test';
+import { test, expect, describe, mock } from 'bun:test';
+
+// `requireRole` valida el token contra la base (ver middleware/requireRole.ts).
+// Sin este mock el guard corta en 401 antes de llegar a `zValidator`, y este
+// archivo solo pasaba cuando otro test dejaba mockeado `@/db` en el mismo proceso.
+mock.module('@/db', () => ({
+  db: {
+    query: {
+      users: {
+        findFirst: mock(() => Promise.resolve({ role: 'admin', tokenVersion: 0 })),
+      },
+    },
+  },
+}));
+
 import adminStatsApp from '@/routes/admin/stats';
 import { signToken } from '@/services/auth.service';
 
