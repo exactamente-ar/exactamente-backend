@@ -29,7 +29,7 @@ async function req(
   const headers: Record<string, string> = {};
   if (authRole) {
     headers['Authorization'] =
-      `Bearer ${await signToken({ sub: 'u1', role: authRole, facultyId: null })}`;
+      `Bearer ${await signToken({ sub: 'u1', role: authRole, facultyId: null, tokenVersion: 0 })}`;
   }
   return adminStatsApp.request(path, { headers });
 }
