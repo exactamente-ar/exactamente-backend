@@ -78,6 +78,13 @@
       "when": 1785456000000,
       "tag": "0010_add_token_version_to_users",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1785542400000,
+      "tag": "0011_add_image_and_description_to_faculties",
+      "breakpoints": true
     }
   ]
 }
