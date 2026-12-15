@@ -39,6 +39,10 @@ const deleteFile = mock(async (_key: string) => {});
 mock.module('@/db', () => ({
   db: {
     query: {
+      // `requireRole` checks the token against the user row (role + tokenVersion).
+      users: {
+        findFirst: mock(async () => ({ role: 'admin', tokenVersion: 0 })),
+      },
       faculties: {
         findMany: mock(async () => (faculty ? [faculty] : [])),
         findFirst: mock(async () => faculty),
@@ -80,7 +84,9 @@ const { signToken } = await import('@/services/auth.service');
 const ADMIN = '/api/v1/admin/faculties';
 
 async function authHeader(role: 'user' | 'admin'): Promise<Record<string, string>> {
-  return { Authorization: `Bearer ${await signToken({ sub: 'u1', role, facultyId: null })}` };
+  return {
+    Authorization: `Bearer ${await signToken({ sub: 'u1', role, facultyId: null, tokenVersion: 0 })}`,
+  };
 }
 
 // Firmas mínimas de cada formato: lo que mira el sniffing.
