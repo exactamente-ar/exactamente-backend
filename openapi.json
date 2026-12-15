@@ -96,6 +96,28 @@
             "description": "Único dentro de su universidad",
             "type": "string"
           },
+          "imageUrl": {
+            "description": "URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "description": "Texto libre, editable desde el panel admin",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -108,6 +130,8 @@
           "name",
           "shortName",
           "slug",
+          "imageUrl",
+          "description",
           "createdAt"
         ],
         "additionalProperties": false
@@ -5413,6 +5437,28 @@
                       "description": "Único dentro de su universidad",
                       "type": "string"
                     },
+                    "imageUrl": {
+                      "description": "URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "description": "Texto libre, editable desde el panel admin",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -5425,6 +5471,8 @@
                     "name",
                     "shortName",
                     "slug",
+                    "imageUrl",
+                    "description",
                     "createdAt"
                   ]
                 }
@@ -5532,6 +5580,28 @@
                       "description": "Único dentro de su universidad",
                       "type": "string"
                     },
+                    "imageUrl": {
+                      "description": "URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "description": "Texto libre, editable desde el panel admin",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -5544,6 +5614,8 @@
                     "name",
                     "shortName",
                     "slug",
+                    "imageUrl",
+                    "description",
                     "createdAt"
                   ]
                 }
@@ -5625,6 +5697,7 @@
           "Admin"
         ],
         "summary": "Actualizar facultad",
+        "description": "Cambia `name` (y regenera el slug) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno.",
         "security": [
           {
             "bearerAuth": []
@@ -5659,6 +5732,28 @@
                       "description": "Único dentro de su universidad",
                       "type": "string"
                     },
+                    "imageUrl": {
+                      "description": "URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "description": "Texto libre, editable desde el panel admin",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -5671,6 +5766,8 @@
                     "name",
                     "shortName",
                     "slug",
+                    "imageUrl",
+                    "description",
                     "createdAt"
                   ]
                 }
@@ -5858,6 +5955,179 @@
           }
         },
         "description": "Falla con 409 si tiene carreras.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/faculties/{id}/image": {
+      "post": {
+        "operationId": "postApiV1AdminFacultiesByIdImage",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Subir imagen de la facultad",
+        "description": "`multipart/form-data` con el campo `file`. Acepta image/jpeg, image/png, image/webp, hasta 2MB. Reemplaza la imagen anterior y la borra de R2.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Facultad con su nueva imageUrl",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "universityId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "description": "Ej: \"FACET\"",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "description": "Único dentro de su universidad",
+                      "type": "string"
+                    },
+                    "imageUrl": {
+                      "description": "URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "description": "Texto libre, editable desde el panel admin",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "universityId",
+                    "name",
+                    "shortName",
+                    "slug",
+                    "imageUrl",
+                    "description",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación fallida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token o token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
