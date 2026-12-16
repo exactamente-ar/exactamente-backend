@@ -58,6 +58,42 @@ export const faculties = pgTable(
   }),
 );
 
+/**
+ * Links rápidos de la facultad, agrupados por sección. Sin columna de orden: se
+ * listan por `createdAt`. Las FKs no cascadean a propósito: una sección con
+ * links, o una facultad con secciones, no se puede borrar (409 en la API).
+ */
+export const facultyLinkSections = pgTable(
+  'faculty_link_sections',
+  {
+    id: text('id').primaryKey(),
+    facultyId: text('faculty_id')
+      .notNull()
+      .references(() => faculties.id),
+    name: varchar('name', { length: 255 }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    facultyIdx: index('faculty_link_sections_faculty_idx').on(t.facultyId),
+  }),
+);
+
+export const facultyLinks = pgTable(
+  'faculty_links',
+  {
+    id: text('id').primaryKey(),
+    sectionId: text('section_id')
+      .notNull()
+      .references(() => facultyLinkSections.id),
+    label: varchar('label', { length: 255 }).notNull(),
+    url: varchar('url', { length: 2048 }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    sectionIdx: index('faculty_links_section_idx').on(t.sectionId),
+  }),
+);
+
 export const careers = pgTable(
   'careers',
   {
@@ -234,6 +270,22 @@ export const facultiesRelations = relations(faculties, ({ one, many }) => ({
   careers: many(careers),
   subjects: many(subjects),
   adminUsers: many(users),
+  linkSections: many(facultyLinkSections),
+}));
+
+export const facultyLinkSectionsRelations = relations(facultyLinkSections, ({ one, many }) => ({
+  faculty: one(faculties, {
+    fields: [facultyLinkSections.facultyId],
+    references: [faculties.id],
+  }),
+  links: many(facultyLinks),
+}));
+
+export const facultyLinksRelations = relations(facultyLinks, ({ one }) => ({
+  section: one(facultyLinkSections, {
+    fields: [facultyLinks.sectionId],
+    references: [facultyLinkSections.id],
+  }),
 }));
 
 export const careersRelations = relations(careers, ({ one, many }) => ({
