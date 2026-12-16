@@ -55,6 +55,35 @@ export const CareerPlanSchema = z
   })
   .meta({ id: 'CareerPlan' });
 
+export const FacultyLinkSchema = z
+  .object({
+    id: z.string(),
+    sectionId: z.string(),
+    label: z.string().describe('Texto visible del link'),
+    url: z.string().describe('Siempre http o https: la API rechaza otros esquemas'),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: 'FacultyLink' });
+
+export const FacultyLinkSectionSchema = z
+  .object({
+    id: z.string(),
+    facultyId: z.string(),
+    name: z.string().describe('Ej: "Trámites"'),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: 'FacultyLinkSection' });
+
+/**
+ * `GET /faculties/{id}/links`: secciones en orden de creación, cada una con sus
+ * links en orden de creación. No pagina; una facultad sin secciones da `[]`.
+ */
+export const FacultyLinkSectionListSchema = z
+  .object({
+    data: z.array(FacultyLinkSectionSchema.extend({ links: z.array(FacultyLinkSchema) })),
+  })
+  .meta({ id: 'FacultyLinkSectionList' });
+
 /**
  * ⚠️ Dos rutas públicas NO paginan: devuelven `{ data: [...] }` a secas, sin
  * `total` ni `totalPages`. Sus equivalentes bajo `/admin/*` sí paginan.
@@ -72,3 +101,5 @@ export type University = z.infer<typeof UniversitySchema>;
 export type Faculty = z.infer<typeof FacultySchema>;
 export type Career = z.infer<typeof CareerSchema>;
 export type CareerPlan = z.infer<typeof CareerPlanSchema>;
+export type FacultyLink = z.infer<typeof FacultyLinkSchema>;
+export type FacultyLinkSection = z.infer<typeof FacultyLinkSectionSchema>;

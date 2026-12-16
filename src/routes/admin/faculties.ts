@@ -5,7 +5,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { faculties, careers } from '@/db/schema';
+import { faculties, careers, facultyLinkSections } from '@/db/schema';
 import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
@@ -236,17 +236,26 @@ app.delete(
     summary: 'Eliminar facultad',
     security: bearerAuth,
     responses: { 204: { description: 'Eliminada' }, ...errors(401, 403, 404, 409) },
-    description: 'Falla con 409 si tiene carreras.',
+    description: 'Falla con 409 si tiene carreras o secciones de links.',
   }),
   ...adminGuard,
   async (c) => {
     const id = c.req.param('id');
-    const [{ count }] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(careers)
-      .where(eq(careers.facultyId, id));
+    const [[{ count }], [{ count: sectionCount }]] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(careers)
+        .where(eq(careers.facultyId, id)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(facultyLinkSections)
+        .where(eq(facultyLinkSections.facultyId, id)),
+    ]);
     if (count > 0) {
       return c.json({ error: 'No se puede eliminar una facultad con carreras asociadas' }, 409);
+    }
+    if (sectionCount > 0) {
+      return c.json({ error: 'No se puede eliminar una facultad con secciones de links' }, 409);
     }
     const [faculty] = await db.delete(faculties).where(eq(faculties.id, id)).returning();
     if (!faculty) return c.json({ error: 'Facultad no encontrada' }, 404);
