@@ -28,7 +28,15 @@ export const FacultySchema = z
     imageUrl: z
       .string()
       .nullable()
-      .describe('URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image'),
+      .describe(
+        'Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image',
+      ),
+    logoUrl: z
+      .string()
+      .nullable()
+      .describe(
+        'Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo',
+      ),
     description: z.string().nullable().describe('Texto libre, editable desde el panel admin'),
     createdAt: IsoDateTime,
   })
