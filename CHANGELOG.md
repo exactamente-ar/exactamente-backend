@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.3.0...v1.4.0) (2026-12-16)
+
+
+### Features
+
+* **db:** add logo_url column to faculties ([defdf54](https://github.com/exactamente-ar/exactamente-backend/commit/defdf54a7a927d170dfac95e3f5f7980c29d6f55))
+* **db:** add logo_url column to faculties ([1a6e94c](https://github.com/exactamente-ar/exactamente-backend/commit/1a6e94cd1a0cd7bc44158584fc60ebe8310cf884))
+* **faculties:** upload faculty logo and expose logoUrl ([515c4a9](https://github.com/exactamente-ar/exactamente-backend/commit/515c4a918d6d9157831bdc03cb030b0ca0dd2051))
+* **faculties:** upload faculty logo and expose logoUrl ([a252121](https://github.com/exactamente-ar/exactamente-backend/commit/a2521210c3f3647bff01868c79477432f66b5c86))
+
 ## [1.3.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.2.0...v1.3.0) (2026-12-16)
 
 
