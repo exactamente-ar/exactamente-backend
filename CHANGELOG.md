@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.2.0...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* **db:** add faculty link sections and links tables ([b15a68b](https://github.com/exactamente-ar/exactamente-backend/commit/b15a68be7b934552c6f6a2ace74d142ec79d2dec))
+* **db:** add faculty link sections and links tables ([2dbd30e](https://github.com/exactamente-ar/exactamente-backend/commit/2dbd30e7c188b5bbfbe3e2e95f3b91bd0b1e7bf2))
+* **faculties:** expose faculty link sections and links ([9fcb379](https://github.com/exactamente-ar/exactamente-backend/commit/9fcb3796446baad7570f3d1400e1d8199565b34d))
+* **faculties:** expose faculty link sections and links ([ac573ba](https://github.com/exactamente-ar/exactamente-backend/commit/ac573ba4e88555c34cd24b4249ddd7a34f9a2faf)), closes [#22](https://github.com/exactamente-ar/exactamente-backend/issues/22)
+
 ## [1.2.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.1.0...v1.2.0) (2026-12-16)
 
 
