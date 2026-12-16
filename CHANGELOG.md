@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.1.0...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* **faculties:** subir imagen y editar descripción de la facultad ([14eeb0e](https://github.com/exactamente-ar/exactamente-backend/commit/14eeb0e1458aa410d827056fe863fd63fc0f87eb))
+
 ## [1.1.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 
