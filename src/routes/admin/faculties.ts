@@ -148,70 +148,103 @@ app.patch(
   },
 );
 
-// POST /:id/image — subir o reemplazar la imagen
+// POST /:id/image y POST /:id/logo — subir o reemplazar la imagen o el logo
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TOO_LARGE = 'La imagen no puede superar los 2MB';
 const ALLOWED_LIST = Object.keys(ALLOWED_IMAGE_TYPES).join(', ');
 
-app.post(
-  '/:id/image',
-  describeRoute({
-    tags: ['Admin'],
-    summary: 'Subir imagen de la facultad',
-    description: `\`multipart/form-data\` con el campo \`file\`. Acepta ${ALLOWED_LIST}, hasta 2MB. Reemplaza la imagen anterior y la borra de R2.`,
-    security: bearerAuth,
-    responses: {
-      200: json(FacultySchema, 'Facultad con su nueva imageUrl'),
-      ...errors(400, 401, 403, 404),
+type FacultyImageColumn = 'imageUrl' | 'logoUrl';
+
+/**
+ * La imagen (foto de fondo del hero) y el logo (círculo del hero y chip del
+ * header) se suben igual: mismas validaciones, mismo reemplazo. Solo cambian la
+ * columna y la carpeta de R2 donde queda el archivo.
+ */
+function registerImageUpload(opts: {
+  path: string;
+  column: FacultyImageColumn;
+  /** Carpeta bajo `public/faculties/<id>/`; `''` es la raíz de la facultad. */
+  dir: string;
+  summary: string;
+  /** Completa "Reemplaza … de R2." en la descripción del endpoint. */
+  replaces: string;
+}) {
+  app.post(
+    `/:id/${opts.path}`,
+    describeRoute({
+      tags: ['Admin'],
+      summary: opts.summary,
+      description: `\`multipart/form-data\` con el campo \`file\`. Acepta ${ALLOWED_LIST}, hasta 2MB. Reemplaza ${opts.replaces} de R2.`,
+      security: bearerAuth,
+      responses: {
+        200: json(FacultySchema, `Facultad con su nueva ${opts.column}`),
+        ...errors(400, 401, 403, 404),
+      },
+    }),
+    ...adminGuard,
+    // Corta antes de bufferear el body entero. El margen cubre los boundaries y
+    // headers del multipart; el límite exacto lo chequea el handler.
+    bodyLimit({
+      maxSize: IMAGE_MAX_BYTES + 64 * 1024,
+      onError: (c) => c.json({ error: IMAGE_TOO_LARGE }, 400),
+    }),
+    async (c) => {
+      const id = c.req.param('id');
+
+      let file: FormDataEntryValue | null;
+      try {
+        file = (await c.req.formData()).get('file');
+      } catch {
+        return c.json({ error: 'Se esperaba un multipart/form-data con el campo file' }, 400);
+      }
+      if (!(file instanceof File))
+        return c.json({ error: 'El campo file es requerido y debe ser un archivo' }, 400);
+      if (!isAllowedImageType(file.type))
+        return c.json({ error: `Solo se aceptan imágenes ${ALLOWED_LIST}` }, 400);
+      if (file.size > IMAGE_MAX_BYTES) return c.json({ error: IMAGE_TOO_LARGE }, 400);
+
+      const buffer = Buffer.from(await file.arrayBuffer());
+      if (sniffImageType(buffer) !== file.type)
+        return c.json({ error: 'El contenido del archivo no coincide con su tipo' }, 400);
+
+      const existing = await db.query.faculties.findFirst({ where: eq(faculties.id, id) });
+      if (!existing) return c.json({ error: 'Facultad no encontrada' }, 404);
+
+      const key = `public/faculties/${id}/${opts.dir}${crypto.randomUUID()}.${ALLOWED_IMAGE_TYPES[file.type]}`;
+      await storage.uploadFile(key, buffer, file.type);
+
+      const [faculty] = await db
+        .update(faculties)
+        .set({ [opts.column]: storage.getPublicUrl(key) })
+        .where(eq(faculties.id, id))
+        .returning();
+      if (!faculty) {
+        // La borraron entre el findFirst y el update: no dejar el archivo huérfano.
+        await storage.deleteFile(key).catch(() => {});
+        return c.json({ error: 'Facultad no encontrada' }, 404);
+      }
+
+      await deletePreviousImage(existing[opts.column]);
+      return c.json(faculty);
     },
-  }),
-  ...adminGuard,
-  // Corta antes de bufferear el body entero. El margen cubre los boundaries y
-  // headers del multipart; el límite exacto lo chequea el handler.
-  bodyLimit({
-    maxSize: IMAGE_MAX_BYTES + 64 * 1024,
-    onError: (c) => c.json({ error: IMAGE_TOO_LARGE }, 400),
-  }),
-  async (c) => {
-    const id = c.req.param('id');
+  );
+}
 
-    let file: FormDataEntryValue | null;
-    try {
-      file = (await c.req.formData()).get('file');
-    } catch {
-      return c.json({ error: 'Se esperaba un multipart/form-data con el campo file' }, 400);
-    }
-    if (!(file instanceof File))
-      return c.json({ error: 'El campo file es requerido y debe ser un archivo' }, 400);
-    if (!isAllowedImageType(file.type))
-      return c.json({ error: `Solo se aceptan imágenes ${ALLOWED_LIST}` }, 400);
-    if (file.size > IMAGE_MAX_BYTES) return c.json({ error: IMAGE_TOO_LARGE }, 400);
+registerImageUpload({
+  path: 'image',
+  column: 'imageUrl',
+  dir: '',
+  summary: 'Subir imagen de la facultad',
+  replaces: 'la imagen anterior y la borra',
+});
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (sniffImageType(buffer) !== file.type)
-      return c.json({ error: 'El contenido del archivo no coincide con su tipo' }, 400);
-
-    const existing = await db.query.faculties.findFirst({ where: eq(faculties.id, id) });
-    if (!existing) return c.json({ error: 'Facultad no encontrada' }, 404);
-
-    const key = `public/faculties/${id}/${crypto.randomUUID()}.${ALLOWED_IMAGE_TYPES[file.type]}`;
-    await storage.uploadFile(key, buffer, file.type);
-
-    const [faculty] = await db
-      .update(faculties)
-      .set({ imageUrl: storage.getPublicUrl(key) })
-      .where(eq(faculties.id, id))
-      .returning();
-    if (!faculty) {
-      // La borraron entre el findFirst y el update: no dejar el archivo huérfano.
-      await storage.deleteFile(key).catch(() => {});
-      return c.json({ error: 'Facultad no encontrada' }, 404);
-    }
-
-    await deletePreviousImage(existing.imageUrl);
-    return c.json(faculty);
-  },
-);
+registerImageUpload({
+  path: 'logo',
+  column: 'logoUrl',
+  dir: 'logo/',
+  summary: 'Subir logo de la facultad',
+  replaces: 'el logo anterior y lo borra',
+});
 
 /**
  * Borra de R2 la imagen reemplazada, solo si es nuestra (vive bajo la URL

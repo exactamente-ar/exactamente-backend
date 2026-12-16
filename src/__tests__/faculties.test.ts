@@ -1,7 +1,7 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
 
 /**
- * Imagen y descripción de la facultad (#21).
+ * Imagen, logo y descripción de la facultad (#21, #38).
  *
  * La suite no tiene base ni R2, así que los dos se mockean: lo que se prueba es
  * el contrato de los handlers — qué validan, qué le piden a la base y a R2, y
@@ -15,6 +15,7 @@ type FacultyRow = {
   shortName: string | null;
   slug: string;
   imageUrl: string | null;
+  logoUrl: string | null;
   description: string | null;
   createdAt: Date;
 };
@@ -26,6 +27,7 @@ const baseFaculty = (): FacultyRow => ({
   shortName: 'Exactas',
   slug: 'facultad-de-ciencias-exactas',
   imageUrl: null,
+  logoUrl: null,
   description: null,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
 });
@@ -104,8 +106,15 @@ function imageForm(
   return form;
 }
 
-async function uploadImage(form: FormData, role: 'user' | 'admin' | null = 'admin', id = 'fac-1') {
-  return app.request(`${ADMIN}/${id}/image`, {
+type UploadTarget = 'image' | 'logo';
+
+async function upload(
+  target: UploadTarget,
+  form: FormData,
+  role: 'user' | 'admin' | null = 'admin',
+  id = 'fac-1',
+) {
+  return app.request(`${ADMIN}/${id}/${target}`, {
     method: 'POST',
     headers: role ? await authHeader(role) : {},
     body: form,
@@ -130,23 +139,26 @@ beforeEach(() => {
 // ─── Público ──────────────────────────────────────────────────────────────────
 
 describe('GET /faculties', () => {
-  it('incluye imageUrl y description en cada facultad', async () => {
+  it('incluye imageUrl, logoUrl y description en cada facultad', async () => {
     faculty = {
       ...baseFaculty(),
       imageUrl: 'https://r2.test.invalid/public/faculties/fac-1/a.png',
+      logoUrl: 'https://r2.test.invalid/public/faculties/fac-1/logo/b.png',
       description: 'La facultad de exactas.',
     };
     const res = await app.request('/api/v1/faculties');
     expect(res.status).toBe(200);
     const body = (await res.json()) as { data: Record<string, unknown>[] };
     expect(body.data[0].imageUrl).toBe('https://r2.test.invalid/public/faculties/fac-1/a.png');
+    expect(body.data[0].logoUrl).toBe('https://r2.test.invalid/public/faculties/fac-1/logo/b.png');
     expect(body.data[0].description).toBe('La facultad de exactas.');
   });
 
-  it('devuelve null cuando la facultad no tiene imagen ni descripción', async () => {
+  it('devuelve null cuando la facultad no tiene imagen, logo ni descripción', async () => {
     const res = await app.request('/api/v1/faculties');
     const body = (await res.json()) as { data: Record<string, unknown>[] };
     expect(body.data[0]).toHaveProperty('imageUrl', null);
+    expect(body.data[0]).toHaveProperty('logoUrl', null);
     expect(body.data[0]).toHaveProperty('description', null);
   });
 });
@@ -190,9 +202,28 @@ describe('PATCH /admin/faculties/:id — descripción', () => {
   });
 });
 
-// ─── Admin: imagen ────────────────────────────────────────────────────────────
+// ─── Admin: imagen y logo ─────────────────────────────────────────────────────
 
-describe('POST /admin/faculties/:id/image', () => {
+/**
+ * Imagen (foto de fondo del hero) y logo (círculo del hero y chip del header)
+ * se suben igual: mismas validaciones, mismo reemplazo. Solo cambia la columna
+ * y dónde queda el archivo en R2.
+ */
+const UPLOAD_TARGETS: {
+  target: UploadTarget;
+  field: 'imageUrl' | 'logoUrl';
+  dir: string;
+}[] = [
+  { target: 'image', field: 'imageUrl', dir: 'public/faculties/fac-1/' },
+  { target: 'logo', field: 'logoUrl', dir: 'public/faculties/fac-1/logo/' },
+];
+
+describe.each(UPLOAD_TARGETS)('POST /admin/faculties/:id/$target', ({ target, field, dir }) => {
+  const uploadImage = (form: FormData, role?: 'user' | 'admin' | null, id?: string) =>
+    upload(target, form, role, id);
+  const keyPattern = (ext: string) =>
+    new RegExp(`^${dir.replaceAll('/', '\\/')}[0-9a-f-]{36}\\.${ext}$`);
+
   it('devuelve 401 sin token', async () => {
     expect((await uploadImage(imageForm(PNG, 'image/png'), null)).status).toBe(401);
   });
@@ -201,18 +232,18 @@ describe('POST /admin/faculties/:id/image', () => {
     expect((await uploadImage(imageForm(PNG, 'image/png'), 'user')).status).toBe(403);
   });
 
-  it('sube la imagen a R2 y deja imageUrl apuntando a ella', async () => {
+  it(`sube el archivo a R2 y deja ${field} apuntando a él`, async () => {
     const res = await uploadImage(imageForm(PNG, 'image/png'));
     expect(res.status).toBe(200);
 
     expect(uploadFile).toHaveBeenCalledTimes(1);
     const [key, , mime] = uploadFile.mock.calls[0];
-    expect(key).toMatch(/^public\/faculties\/fac-1\/[0-9a-f-]{36}\.png$/);
+    expect(key).toMatch(keyPattern('png'));
     expect(mime).toBe('image/png');
 
     const body = (await res.json()) as FacultyRow;
-    expect(body.imageUrl).toBe(`https://r2.test.invalid/${key}`);
-    expect(lastSet).toEqual({ imageUrl: `https://r2.test.invalid/${key}` });
+    expect(body[field]).toBe(`https://r2.test.invalid/${key}`);
+    expect(lastSet).toEqual({ [field]: `https://r2.test.invalid/${key}` });
   });
 
   it('acepta JPEG y WebP con la extensión que corresponde', async () => {
@@ -222,18 +253,15 @@ describe('POST /admin/faculties/:id/image', () => {
     expect(uploadFile.mock.calls[1][0]).toEndWith('.webp');
   });
 
-  it('al reemplazar, borra de R2 la imagen anterior', async () => {
-    faculty = {
-      ...baseFaculty(),
-      imageUrl: 'https://r2.test.invalid/public/faculties/fac-1/old.png',
-    };
+  it('al reemplazar, borra de R2 el archivo anterior', async () => {
+    faculty = { ...baseFaculty(), [field]: `https://r2.test.invalid/${dir}old.png` };
     const res = await uploadImage(imageForm(PNG, 'image/png'));
     expect(res.status).toBe(200);
-    expect(deleteFile).toHaveBeenCalledWith('public/faculties/fac-1/old.png');
+    expect(deleteFile).toHaveBeenCalledWith(`${dir}old.png`);
   });
 
-  it('no borra nada de R2 si la imagen anterior no es nuestra', async () => {
-    faculty = { ...baseFaculty(), imageUrl: 'https://otro-dominio.com/logo.png' };
+  it('no borra nada de R2 si el archivo anterior no es nuestro', async () => {
+    faculty = { ...baseFaculty(), [field]: 'https://otro-dominio.com/logo.png' };
     await uploadImage(imageForm(PNG, 'image/png'));
     expect(deleteFile).not.toHaveBeenCalled();
   });
@@ -294,22 +322,51 @@ describe('POST /admin/faculties/:id/image', () => {
   });
 });
 
+describe('imagen y logo son independientes', () => {
+  it('subir el logo no toca ni borra la imagen', async () => {
+    const imageUrl = 'https://r2.test.invalid/public/faculties/fac-1/hero.png';
+    faculty = { ...baseFaculty(), imageUrl };
+    const res = await upload('logo', imageForm(PNG, 'image/png'));
+    expect(res.status).toBe(200);
+    expect(lastSet).not.toHaveProperty('imageUrl');
+    expect(deleteFile).not.toHaveBeenCalled();
+    expect(((await res.json()) as FacultyRow).imageUrl).toBe(imageUrl);
+  });
+
+  it('subir la imagen no toca ni borra el logo', async () => {
+    const logoUrl = 'https://r2.test.invalid/public/faculties/fac-1/logo/old.png';
+    faculty = { ...baseFaculty(), logoUrl };
+    const res = await upload('image', imageForm(PNG, 'image/png'));
+    expect(res.status).toBe(200);
+    expect(lastSet).not.toHaveProperty('logoUrl');
+    expect(deleteFile).not.toHaveBeenCalled();
+    expect(((await res.json()) as FacultyRow).logoUrl).toBe(logoUrl);
+  });
+});
+
 // ─── Contrato ─────────────────────────────────────────────────────────────────
 
 describe('contrato de Faculty', () => {
-  it('declara imageUrl y description como requeridos y nullable', async () => {
+  it('declara imageUrl, logoUrl y description como requeridos y nullable', async () => {
     const spec = (await (await app.request('/openapi.json')).json()) as {
-      components: { schemas: Record<string, { required?: string[]; properties?: object }> };
+      components: {
+        schemas: Record<
+          string,
+          { required?: string[]; properties?: Record<string, { anyOf?: { type: string }[] }> }
+        >;
+      };
     };
     const faculty = spec.components.schemas.Faculty;
     expect(faculty.required).toContain('imageUrl');
+    expect(faculty.required).toContain('logoUrl');
     expect(faculty.required).toContain('description');
+    expect(faculty.properties?.logoUrl?.anyOf?.map((t) => t.type)).toEqual(['string', 'null']);
   });
 
-  it('documenta POST /admin/faculties/{id}/image', async () => {
+  it.each(['image', 'logo'])('documenta POST /admin/faculties/{id}/%s', async (target) => {
     const spec = (await (await app.request('/openapi.json')).json()) as {
       paths: Record<string, Record<string, unknown>>;
     };
-    expect(spec.paths['/api/v1/admin/faculties/{id}/image']?.post).toBeDefined();
+    expect(spec.paths[`/api/v1/admin/faculties/{id}/${target}`]?.post).toBeDefined();
   });
 });
