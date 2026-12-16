@@ -18,6 +18,9 @@ const namedSchemas: Record<string, z.ZodType> = {
   Faculty: S.FacultySchema,
   Career: S.CareerSchema,
   CareerPlan: S.CareerPlanSchema,
+  FacultyLink: S.FacultyLinkSchema,
+  FacultyLinkSection: S.FacultyLinkSectionSchema,
+  FacultyLinkSectionList: S.FacultyLinkSectionListSchema,
   // Materias
   Subject: S.SubjectSchema,
   SubjectCareer: S.SubjectCareerSchema,
