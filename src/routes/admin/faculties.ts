@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { describeRoute } from 'hono-openapi';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
@@ -9,6 +10,8 @@ import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { slugify } from '@/utils/slugify';
+import { ALLOWED_IMAGE_TYPES, isAllowedImageType, sniffImageType } from '@/utils/imageType';
+import { storage } from '@/services/storage';
 import type { AppContext } from '@/types';
 import { FacultySchema, PaginatedFacultySchema } from '@/schemas';
 import { json, errors, bearerAuth } from '@/openapi/helpers';
@@ -99,16 +102,31 @@ app.get(
   },
 );
 
-// PATCH /:id — actualizar nombre
-const updateSchema = z.object({
-  name: z.string().min(1).max(255),
-});
+// PATCH /:id — actualizar nombre y/o descripción
+const DESCRIPTION_MAX_LENGTH = 2000;
+
+const updateSchema = z
+  .object({
+    name: z.string().min(1).max(255).optional(),
+    // Cadena vacía o solo espacios cuenta como "sin descripción": se guarda null.
+    description: z
+      .string()
+      .trim()
+      .max(DESCRIPTION_MAX_LENGTH)
+      .nullable()
+      .optional()
+      .transform((d) => (d === '' ? null : d)),
+  })
+  .refine((b) => b.name !== undefined || b.description !== undefined, {
+    message: 'Mandá al menos name o description',
+  });
 
 app.patch(
   '/:id',
   describeRoute({
     tags: ['Admin'],
     summary: 'Actualizar facultad',
+    description: `Cambia \`name\` (y regenera el slug) y/o \`description\` (máx. ${DESCRIPTION_MAX_LENGTH} caracteres; \`null\` la borra). Hace falta al menos uno.`,
     security: bearerAuth,
     responses: { 200: json(FacultySchema, 'Facultad actualizada'), ...errors(400, 401, 403, 404) },
   }),
@@ -116,17 +134,99 @@ app.patch(
   zValidator('json', updateSchema),
   async (c) => {
     const id = c.req.param('id');
-    const { name } = c.req.valid('json');
-    const slug = slugify(name);
+    const { name, description } = c.req.valid('json');
     const [faculty] = await db
       .update(faculties)
-      .set({ name, slug })
+      .set({
+        ...(name !== undefined && { name, slug: slugify(name) }),
+        ...(description !== undefined && { description }),
+      })
       .where(eq(faculties.id, id))
       .returning();
     if (!faculty) return c.json({ error: 'Facultad no encontrada' }, 404);
     return c.json(faculty);
   },
 );
+
+// POST /:id/image — subir o reemplazar la imagen
+const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const IMAGE_TOO_LARGE = 'La imagen no puede superar los 2MB';
+const ALLOWED_LIST = Object.keys(ALLOWED_IMAGE_TYPES).join(', ');
+
+app.post(
+  '/:id/image',
+  describeRoute({
+    tags: ['Admin'],
+    summary: 'Subir imagen de la facultad',
+    description: `\`multipart/form-data\` con el campo \`file\`. Acepta ${ALLOWED_LIST}, hasta 2MB. Reemplaza la imagen anterior y la borra de R2.`,
+    security: bearerAuth,
+    responses: {
+      200: json(FacultySchema, 'Facultad con su nueva imageUrl'),
+      ...errors(400, 401, 403, 404),
+    },
+  }),
+  ...adminGuard,
+  // Corta antes de bufferear el body entero. El margen cubre los boundaries y
+  // headers del multipart; el límite exacto lo chequea el handler.
+  bodyLimit({
+    maxSize: IMAGE_MAX_BYTES + 64 * 1024,
+    onError: (c) => c.json({ error: IMAGE_TOO_LARGE }, 400),
+  }),
+  async (c) => {
+    const id = c.req.param('id');
+
+    let file: FormDataEntryValue | null;
+    try {
+      file = (await c.req.formData()).get('file');
+    } catch {
+      return c.json({ error: 'Se esperaba un multipart/form-data con el campo file' }, 400);
+    }
+    if (!(file instanceof File))
+      return c.json({ error: 'El campo file es requerido y debe ser un archivo' }, 400);
+    if (!isAllowedImageType(file.type))
+      return c.json({ error: `Solo se aceptan imágenes ${ALLOWED_LIST}` }, 400);
+    if (file.size > IMAGE_MAX_BYTES) return c.json({ error: IMAGE_TOO_LARGE }, 400);
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (sniffImageType(buffer) !== file.type)
+      return c.json({ error: 'El contenido del archivo no coincide con su tipo' }, 400);
+
+    const existing = await db.query.faculties.findFirst({ where: eq(faculties.id, id) });
+    if (!existing) return c.json({ error: 'Facultad no encontrada' }, 404);
+
+    const key = `public/faculties/${id}/${crypto.randomUUID()}.${ALLOWED_IMAGE_TYPES[file.type]}`;
+    await storage.uploadFile(key, buffer, file.type);
+
+    const [faculty] = await db
+      .update(faculties)
+      .set({ imageUrl: storage.getPublicUrl(key) })
+      .where(eq(faculties.id, id))
+      .returning();
+    if (!faculty) {
+      // La borraron entre el findFirst y el update: no dejar el archivo huérfano.
+      await storage.deleteFile(key).catch(() => {});
+      return c.json({ error: 'Facultad no encontrada' }, 404);
+    }
+
+    await deletePreviousImage(existing.imageUrl);
+    return c.json(faculty);
+  },
+);
+
+/**
+ * Borra de R2 la imagen reemplazada, solo si es nuestra (vive bajo la URL
+ * pública del bucket). Best-effort: si falla queda un archivo huérfano, pero la
+ * facultad ya apunta a la imagen nueva y el request no tiene por qué fallar.
+ */
+async function deletePreviousImage(imageUrl: string | null) {
+  const prefix = storage.getPublicUrl('');
+  if (!imageUrl?.startsWith(prefix)) return;
+  try {
+    await storage.deleteFile(imageUrl.slice(prefix.length));
+  } catch (err) {
+    console.error('[faculties] no se pudo borrar la imagen anterior de R2', err);
+  }
+}
 
 // DELETE /:id — eliminar (bloquea si tiene carreras)
 app.delete(

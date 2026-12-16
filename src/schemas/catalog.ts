@@ -25,6 +25,11 @@ export const FacultySchema = z
     name: z.string(),
     shortName: z.string().nullable().describe('Ej: "FACET"'),
     slug: z.string().describe('Único dentro de su universidad'),
+    imageUrl: z
+      .string()
+      .nullable()
+      .describe('URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image'),
+    description: z.string().nullable().describe('Texto libre, editable desde el panel admin'),
     createdAt: IsoDateTime,
   })
   .meta({ id: 'Faculty' });
