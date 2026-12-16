@@ -2,13 +2,13 @@ import { Hono } from 'hono';
 import { describeRoute } from 'hono-openapi';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { faculties } from '@/db/schema';
+import { faculties, facultyLinkSections, facultyLinks } from '@/db/schema';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { rateLimit } from '@/middleware/rateLimit';
-import { PaginatedFacultySchema } from '@/schemas';
-import { json } from '@/openapi/helpers';
+import { PaginatedFacultySchema, FacultyLinkSectionListSchema } from '@/schemas';
+import { json, errors } from '@/openapi/helpers';
 
 const app = new Hono();
 
@@ -49,6 +49,38 @@ app.get(
     ]);
 
     return c.json(buildPaginatedResponse(data, countResult[0]?.count ?? 0, safePage, safeLimit));
+  },
+);
+
+// GET /:id/links — links rápidos, agrupados por sección
+app.get(
+  '/:id/links',
+  describeRoute({
+    tags: ['Catálogo'],
+    summary: 'Links de la facultad, agrupados por sección',
+    description:
+      'Secciones en orden de creación, cada una con sus links en orden de creación. No pagina. Una facultad sin secciones devuelve `{ data: [] }`.',
+    responses: {
+      200: json(FacultyLinkSectionListSchema, 'Secciones con sus links'),
+      ...errors(404),
+    },
+  }),
+  publicReadLimit,
+  async (c) => {
+    const id = c.req.param('id');
+    const faculty = await db.query.faculties.findFirst({
+      where: eq(faculties.id, id),
+      columns: { id: true },
+    });
+    if (!faculty) return c.json({ error: 'Facultad no encontrada' }, 404);
+
+    // `id` desempata filas creadas en el mismo instante: el orden queda estable.
+    const data = await db.query.facultyLinkSections.findMany({
+      where: eq(facultyLinkSections.facultyId, id),
+      orderBy: [asc(facultyLinkSections.createdAt), asc(facultyLinkSections.id)],
+      with: { links: { orderBy: [asc(facultyLinks.createdAt), asc(facultyLinks.id)] } },
+    });
+    return c.json({ data });
   },
 );
 
