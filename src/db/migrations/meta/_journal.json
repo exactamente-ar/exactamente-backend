@@ -85,6 +85,13 @@
       "when": 1785542400000,
       "tag": "0011_add_image_and_description_to_faculties",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1785628800000,
+      "tag": "0012_add_faculty_links",
+      "breakpoints": true
     }
   ]
 }
