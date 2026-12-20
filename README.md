@@ -373,7 +373,7 @@ Lista materias con sus carreras asociadas.
 | `careerId`   | string | (opcional) Filtra por carrera                       |
 | `facultyId`  | string | (opcional) Filtra por facultad                      |
 | `year`       | number | (opcional) Año de cursada (1–5)                     |
-| `quadmester` | number | (opcional) Cuatrimestre (1–2)                       |
+| `quadmester` | number | (opcional) Cuatrimestre (1–2), igualdad exacta      |
 | `search`     | string | (opcional) Búsqueda por título (accent-insensitive) |
 | `page`       | number | Default 1                                           |
 | `limit`      | number | Default 20, max 100                                 |
@@ -685,7 +685,10 @@ Crea una materia.
 | `urlMoodle`   | string       | No        |
 | `urlPrograma` | string       | No        |
 | `year`        | number (1–5) | Sí        |
-| `quadmester`  | number (1–2) | Sí        |
+| `quadmester`  | 1, 2 o null  | Sí        |
+
+`quadmester: null` = sin cuatrimestre fijo (talleres, prácticas). Es requerido
+igual: omitirlo da `400`.
 
 **Respuesta `201`:** `Subject`
 
@@ -699,7 +702,7 @@ Crea una materia.
 
 #### `PATCH /api/v1/admin/subjects/:id`
 
-Actualización parcial. Todos los campos opcionales. Actualizar `title` regenera el `slug`.
+Actualización parcial. Todos los campos opcionales. Actualizar `title` regenera el `slug`. `quadmester: null` borra el cuatrimestre.
 
 **Respuesta `200`:** `Subject` actualizada · **Errores:** `404`
 
@@ -708,6 +711,14 @@ Actualización parcial. Todos los campos opcionales. Actualizar `title` regenera
 #### `DELETE /api/v1/admin/subjects/:id`
 
 **Errores:** `404` · `409` si tiene recursos publicados (rechazarlos primero)
+
+#### `PUT /api/v1/admin/subjects/:id/prerequisites`
+
+Body: `{ requiredIds: string[] }` (0–50, sin repetidos) → `{ subjectId, requiredIds }`
+
+Reemplaza todas las correlativas de la materia. `400` si se incluye a sí misma,
+si alguna no existe o es de otra facultad, o si alguna ya requiere a esta
+(ciclo directo). `404` si la materia no existe.
 
 ---
 
@@ -743,7 +754,9 @@ Query: `universityId?`, `page`, `limit` → `PaginatedResponse<Faculty>`
 
 #### `POST /api/v1/admin/faculties`
 
-Body: `{ universityId, name }` → `Faculty` (201)
+Body: `{ universityId, name, shortName?, slug? }` → `Faculty` (201)
+
+Sin `slug` se genera desde `name`. `409` si el slug ya existe en la universidad.
 
 #### `GET /api/v1/admin/faculties/:id`
 
@@ -751,7 +764,7 @@ Body: `{ universityId, name }` → `Faculty` (201)
 
 #### `PATCH /api/v1/admin/faculties/:id`
 
-Body: `{ name }` → `Faculty`
+Body: `{ name?, shortName?, description? }` (al menos uno; `null` borra `shortName`/`description`) → `Faculty` · `409` si el slug regenerado choca
 
 #### `DELETE /api/v1/admin/faculties/:id`
 
@@ -767,7 +780,9 @@ Query: `facultyId?`, `page`, `limit` → `PaginatedResponse<Career>`
 
 #### `POST /api/v1/admin/careers`
 
-Body: `{ facultyId, name }` → `Career` (201)
+Body: `{ facultyId, name, shortName?, slug? }` → `Career` (201)
+
+Sin `slug` se genera desde `name`. `409` si el slug ya existe en la facultad.
 
 #### `GET /api/v1/admin/careers/:id`
 
@@ -775,7 +790,7 @@ Body: `{ facultyId, name }` → `Career` (201)
 
 #### `PATCH /api/v1/admin/careers/:id`
 
-Body: `{ name }` → `Career`
+Body: `{ name?, shortName? }` (al menos uno; `null` borra `shortName`) → `Career` · `409` si el slug regenerado choca
 
 #### `DELETE /api/v1/admin/careers/:id`
 
@@ -804,6 +819,19 @@ Body: `{ name?, year? }` → `CareerPlan`
 #### `DELETE /api/v1/admin/career-plans/:id`
 
 `409` si tiene materias asignadas
+
+#### `PUT /api/v1/admin/career-plans/:id/subjects`
+
+Body: `{ items: [{ subjectId, year (1–6), quadmester (1, 2 o null) }] }` (1–200, sin
+`subjectId` repetidos) → `{ upserted: number }`
+
+Crea o actualiza el año y cuatrimestre **de ese plan** para cada materia. No saca
+las que no vienen. `400` si alguna materia no existe o es de otra facultad que la
+carrera del plan · `404` si el plan no existe.
+
+#### `DELETE /api/v1/admin/career-plans/:id/subjects/:subjectId`
+
+Saca la materia del plan (no la borra) → `204` · `404` si no estaba asignada
 
 ---
 
@@ -889,7 +917,7 @@ Subject {
   urlMoodle: string    // puede ser ""
   urlPrograma: string  // puede ser ""
   year: number         // 1–5
-  quadmester: 1 | 2
+  quadmester: 1 | 2 | null  // null = sin cuatrimestre fijo
   createdAt: string
   updatedAt: string
 }
@@ -904,7 +932,7 @@ SubjectWithCareers extends Subject {
     universityName: string
     planId: string
     year: number
-    quadmester: number
+    quadmester: number | null
   }>
 }
 

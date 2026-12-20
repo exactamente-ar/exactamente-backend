@@ -68,43 +68,46 @@ Todos los endpoints requieren header: `Authorization: Bearer <token>` con rol `a
 
 ### Facultades
 
-| Método   | Ruta                          | Descripción                      | Body / Params              |
-| -------- | ----------------------------- | -------------------------------- | -------------------------- |
-| `GET`    | `/api/v1/admin/faculties`     | Lista paginada                   | `?universityId&page&limit` |
-| `POST`   | `/api/v1/admin/faculties`     | Crear                            | `{ universityId, name }`   |
-| `GET`    | `/api/v1/admin/faculties/:id` | Detalle                          | —                          |
-| `PATCH`  | `/api/v1/admin/faculties/:id` | Actualizar nombre                | `{ name }`                 |
-| `DELETE` | `/api/v1/admin/faculties/:id` | Eliminar (409 si tiene carreras) | —                          |
+| Método   | Ruta                          | Descripción                      | Body / Params                                                       |
+| -------- | ----------------------------- | -------------------------------- | ------------------------------------------------------------------- |
+| `GET`    | `/api/v1/admin/faculties`     | Lista paginada                   | `?universityId&page&limit`                                          |
+| `POST`   | `/api/v1/admin/faculties`     | Crear                            | `{ universityId, name, shortName?, slug? }` (409 si el slug existe) |
+| `GET`    | `/api/v1/admin/faculties/:id` | Detalle                          | —                                                                   |
+| `PATCH`  | `/api/v1/admin/faculties/:id` | Actualizar                       | `{ name?, shortName?, description? }`                               |
+| `DELETE` | `/api/v1/admin/faculties/:id` | Eliminar (409 si tiene carreras) | —                                                                   |
 
 ### Carreras
 
-| Método   | Ruta                        | Descripción                    | Body / Params           |
-| -------- | --------------------------- | ------------------------------ | ----------------------- |
-| `GET`    | `/api/v1/admin/careers`     | Lista paginada                 | `?facultyId&page&limit` |
-| `POST`   | `/api/v1/admin/careers`     | Crear                          | `{ facultyId, name }`   |
-| `GET`    | `/api/v1/admin/careers/:id` | Detalle                        | —                       |
-| `PATCH`  | `/api/v1/admin/careers/:id` | Actualizar nombre              | `{ name }`              |
-| `DELETE` | `/api/v1/admin/careers/:id` | Eliminar (409 si tiene planes) | —                       |
+| Método   | Ruta                        | Descripción                    | Body / Params                                                    |
+| -------- | --------------------------- | ------------------------------ | ---------------------------------------------------------------- |
+| `GET`    | `/api/v1/admin/careers`     | Lista paginada                 | `?facultyId&page&limit`                                          |
+| `POST`   | `/api/v1/admin/careers`     | Crear                          | `{ facultyId, name, shortName?, slug? }` (409 si el slug existe) |
+| `GET`    | `/api/v1/admin/careers/:id` | Detalle                        | —                                                                |
+| `PATCH`  | `/api/v1/admin/careers/:id` | Actualizar                     | `{ name?, shortName? }`                                          |
+| `DELETE` | `/api/v1/admin/careers/:id` | Eliminar (409 si tiene planes) | —                                                                |
 
 ### Planes de carrera
 
-| Método   | Ruta                             | Descripción                                | Body / Params              |
-| -------- | -------------------------------- | ------------------------------------------ | -------------------------- |
-| `GET`    | `/api/v1/admin/career-plans`     | Lista paginada                             | `?careerId&page&limit`     |
-| `POST`   | `/api/v1/admin/career-plans`     | Crear                                      | `{ careerId, name, year }` |
-| `GET`    | `/api/v1/admin/career-plans/:id` | Detalle                                    | —                          |
-| `PATCH`  | `/api/v1/admin/career-plans/:id` | Actualizar                                 | `{ name?, year? }`         |
-| `DELETE` | `/api/v1/admin/career-plans/:id` | Eliminar (409 si tiene materias asignadas) | —                          |
+| Método   | Ruta                                                 | Descripción                                | Body / Params                                  |
+| -------- | ---------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- |
+| `GET`    | `/api/v1/admin/career-plans`                         | Lista paginada                             | `?careerId&page&limit`                         |
+| `POST`   | `/api/v1/admin/career-plans`                         | Crear                                      | `{ careerId, name, year }`                     |
+| `GET`    | `/api/v1/admin/career-plans/:id`                     | Detalle                                    | —                                              |
+| `PATCH`  | `/api/v1/admin/career-plans/:id`                     | Actualizar                                 | `{ name?, year? }`                             |
+| `DELETE` | `/api/v1/admin/career-plans/:id`                     | Eliminar (409 si tiene materias asignadas) | —                                              |
+| `PUT`    | `/api/v1/admin/career-plans/:id/subjects`            | Asignar materias (upsert)                  | `{ items: [{ subjectId, year, quadmester }] }` |
+| `DELETE` | `/api/v1/admin/career-plans/:id/subjects/:subjectId` | Sacar una materia del plan                 | —                                              |
 
 ### Materias
 
-| Método   | Ruta                         | Descripción                                 | Body / Params                                                                    |
-| -------- | ---------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/admin/subjects`     | Lista paginada                              | `?facultyId&page&limit`                                                          |
-| `POST`   | `/api/v1/admin/subjects`     | Crear                                       | `{ facultyId, title, year, quadmester, description?, urlMoodle?, urlPrograma? }` |
-| `GET`    | `/api/v1/admin/subjects/:id` | Detalle                                     | —                                                                                |
-| `PATCH`  | `/api/v1/admin/subjects/:id` | Actualizar (parcial)                        | `{ title?, description?, urlMoodle?, urlPrograma?, year?, quadmester? }`         |
-| `DELETE` | `/api/v1/admin/subjects/:id` | Eliminar (409 si tiene recursos publicados) | —                                                                                |
+| Método   | Ruta                                       | Descripción                                 | Body / Params                                                                    |
+| -------- | ------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/admin/subjects`                   | Lista paginada                              | `?facultyId&page&limit`                                                          |
+| `POST`   | `/api/v1/admin/subjects`                   | Crear (`quadmester`: 1, 2 o `null`)         | `{ facultyId, title, year, quadmester, description?, urlMoodle?, urlPrograma? }` |
+| `GET`    | `/api/v1/admin/subjects/:id`               | Detalle                                     | —                                                                                |
+| `PATCH`  | `/api/v1/admin/subjects/:id`               | Actualizar (parcial)                        | `{ title?, description?, urlMoodle?, urlPrograma?, year?, quadmester? }`         |
+| `DELETE` | `/api/v1/admin/subjects/:id`               | Eliminar (409 si tiene recursos publicados) | —                                                                                |
+| `PUT`    | `/api/v1/admin/subjects/:id/prerequisites` | Reemplazar correlativas                     | `{ requiredIds: string[] }`                                                      |
 
 ### Recursos (ya existían)
 

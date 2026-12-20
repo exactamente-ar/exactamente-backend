@@ -369,10 +369,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -431,9 +438,17 @@
             "maximum": 9007199254740991
           },
           "quadmester": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -511,10 +526,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -588,10 +610,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -661,10 +690,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -741,9 +777,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -768,6 +812,43 @@
           "quadmester",
           "createdAt",
           "resourceCount"
+        ],
+        "additionalProperties": false
+      },
+      "CareerPlanSubjectsUpsert": {
+        "id": "CareerPlanSubjectsUpsert",
+        "type": "object",
+        "properties": {
+          "upserted": {
+            "description": "Materias creadas o actualizadas en el plan",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "upserted"
+        ],
+        "additionalProperties": false
+      },
+      "SubjectPrerequisites": {
+        "id": "SubjectPrerequisites",
+        "type": "object",
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "requiredIds": {
+            "description": "Materias que hay que tener para cursar esta",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subjectId",
+          "requiredIds"
         ],
         "additionalProperties": false
       },
@@ -5612,6 +5693,7 @@
           "Admin"
         ],
         "summary": "Crear facultad",
+        "description": "`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa universidad.",
         "security": [
           {
             "bearerAuth": []
@@ -5740,6 +5822,25 @@
           },
           "403": {
             "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -5930,7 +6031,7 @@
           "Admin"
         ],
         "summary": "Actualizar facultad",
-        "description": "Cambia `name` (y regenera el slug) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno.",
+        "description": "Cambia `name` (y regenera el slug), `shortName` (`null` lo borra) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la universidad.",
         "security": [
           {
             "bearerAuth": []
@@ -6078,6 +6179,25 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -6680,6 +6800,7 @@
           "Admin"
         ],
         "summary": "Crear carrera",
+        "description": "`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa facultad.",
         "security": [
           {
             "bearerAuth": []
@@ -6771,6 +6892,25 @@
           },
           "403": {
             "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -6924,6 +7064,7 @@
           "Admin"
         ],
         "summary": "Actualizar carrera",
+        "description": "Cambia `name` (y regenera el slug) y/o `shortName` (`null` lo borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la facultad.",
         "security": [
           {
             "bearerAuth": []
@@ -7034,6 +7175,25 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -7486,6 +7646,223 @@
             },
             "in": "path",
             "name": "id",
+            "required": true
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putApiV1AdminCareerPlansByIdSubjects",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Asignar materias a un plan",
+        "description": "Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Materias asignadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "upserted": {
+                      "description": "Materias creadas o actualizadas en el plan",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "upserted"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación fallida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token o token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/career-plans/{id}/subjects/{subjectId}": {
+      "delete": {
+        "operationId": "deleteApiV1AdminCareerPlansByIdSubjectsBySubjectId",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Sacar una materia de un plan",
+        "description": "Borra la asignación, no la materia. 404 si la materia no estaba en el plan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Eliminada"
+          },
+          "401": {
+            "description": "Sin token o token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "subjectId",
             "required": true
           }
         ]
@@ -7991,10 +8368,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",
@@ -8132,10 +8516,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",
@@ -8281,10 +8672,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",
@@ -8495,6 +8893,135 @@
           }
         },
         "description": "Falla con 409 si tiene recursos publicados.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/subjects/{id}/prerequisites": {
+      "put": {
+        "operationId": "putApiV1AdminSubjectsByIdPrerequisites",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reemplazar correlativas de una materia",
+        "description": "Reemplaza el conjunto completo de materias requeridas (hasta 50; `[]` las borra todas) en una transacción. Todas tienen que existir y ser de la misma facultad. Rechaza con 400 la autorreferencia y los ciclos directos (A requiere B y B ya requiere A); ciclos más largos no se detectan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correlativas guardadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subjectId": {
+                      "type": "string"
+                    },
+                    "requiredIds": {
+                      "description": "Materias que hay que tener para cursar esta",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "subjectId",
+                    "requiredIds"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación fallida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token o token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {

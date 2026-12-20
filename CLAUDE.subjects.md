@@ -28,10 +28,30 @@ materia.
 
 ## Rangos
 
-`year` va de 1 a 5 y `quadmester` es 1 o 2 — lo impone el validator de entrada.
-Ojo: las columnas son `smallint` **sin CHECK constraint**, así que un seed o un
-script podrían meter otro valor. Por eso el contrato declara un rango y no una
-unión literal.
+`year` va de 1 a 5 y `quadmester` es 1, 2 o `null` — lo impone el validator de
+entrada. `null` es "sin cuatrimestre fijo" (talleres, prácticas profesionales):
+el campo sigue siendo requerido al crear, pero acepta `null`, y en las
+respuestas viene siempre, a lo sumo en `null`. Ojo: las columnas son `smallint`
+**sin CHECK constraint**, así que un seed o un script podrían meter otro valor.
+Por eso el contrato declara un rango y no una unión literal.
+
+- `GET /subjects?quadmester=1` es igualdad exacta: deja afuera las materias sin
+  cuatrimestre fijo.
+- En los listados, las de `quadmester: null` van al final de su año
+  (`NULLS LAST` explícito).
+
+## Asignación a planes y correlativas (admin)
+
+- `PUT /admin/career-plans/:id/subjects` hace upsert de `year`/`quadmester`
+  **del plan** en `career_subjects`. No saca las que no vienen: para eso está
+  `DELETE /admin/career-plans/:id/subjects/:subjectId`.
+- ⚠️ `GET /admin/career-plans/:id/subjects` devuelve el `year`/`quadmester`
+  **de la materia**, no los del plan. Los del plan salen en `careers[]` de
+  `GET /subjects`.
+- `PUT /admin/subjects/:id/prerequisites` reemplaza el conjunto entero de
+  correlativas. Rechaza autorreferencia, otra facultad y ciclos directos
+  (A↔B); ciclos más largos no se detectan. Hoy ningún endpoint público expone
+  las correlativas.
 
 ## Otros
 
