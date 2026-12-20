@@ -43,6 +43,7 @@ const namedSchemas: Record<string, z.ZodType> = {
   PublicUser: S.PublicUserSchema,
   // Transversales
   AdminStats: S.AdminStatsSchema,
+  FacultyStats: S.FacultyStatsSchema,
   StatsGranularity: S.StatsGranularitySchema,
   ActivityPoint: S.ActivityPointSchema,
   AdminActivity: S.AdminActivitySchema,

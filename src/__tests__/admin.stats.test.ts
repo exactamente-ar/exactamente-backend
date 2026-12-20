@@ -33,7 +33,7 @@ import { signToken } from '@/services/auth.service';
  * a mano contra Docker — ver el checklist en la descripción del PR.
  */
 
-const PATHS = ['/activity', '/rankings', '/moderation'] as const;
+const PATHS = ['/', '/activity', '/rankings', '/moderation'] as const;
 
 async function req(
   path: string,
@@ -91,4 +91,12 @@ describe('admin/stats — validación de query', () => {
   test('rechaza limit=0', async () => {
     expect((await asAdmin('/rankings?limit=0')).status).toBe(400);
   });
+
+  // `facultyId` vacío no es "sin filtro": es un bug del cliente, y en SQL
+  // filtraría por faculty_id = '' y devolvería todo en cero sin avisar.
+  for (const path of PATHS) {
+    test(`GET ${path} rechaza facultyId vacío`, async () => {
+      expect((await asAdmin(`${path}?facultyId=`)).status).toBe(400);
+    });
+  }
 });
