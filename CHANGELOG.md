@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+
+### Features
+
+* **admin:** assign subjects to career plans ([03856bb](https://github.com/exactamente-ar/exactamente-backend/commit/03856bb3851b28b80ffe75b675427010ac080e26))
+* **admin:** catalog endpoints to load new faculties and nullable quadmester ([8586e50](https://github.com/exactamente-ar/exactamente-backend/commit/8586e5057630082958530ea29b3a1550a443789b))
+* **admin:** replace subject prerequisites ([fe2f640](https://github.com/exactamente-ar/exactamente-backend/commit/fe2f6404d70a636bb41b4304aa695b10619c4c4b))
+* **admin:** shortName and slug on faculty and career create ([40c7098](https://github.com/exactamente-ar/exactamente-backend/commit/40c7098d14869980ffb06b8feaac057f4c92a945))
+* **db:** make quadmester nullable in subjects and career_subjects ([e6fbfac](https://github.com/exactamente-ar/exactamente-backend/commit/e6fbfac20ca9590a858081ef5428e61dbbc38ff6))
+* **db:** make quadmester nullable in subjects and career_subjects ([09ae18c](https://github.com/exactamente-ar/exactamente-backend/commit/09ae18cc77e57b6f736980f25d5b7a2767a33395))
+* **subjects:** allow null quadmester ([8070af7](https://github.com/exactamente-ar/exactamente-backend/commit/8070af7705d8e3651ae423ec32f065002af612c6))
+
 ## [1.4.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.3.0...v1.4.0) (2026-12-16)
 
 
