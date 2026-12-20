@@ -11,6 +11,28 @@ import { ResourceTypeSchema } from './resources';
  * tienen query params propios y porque este endpoint alimenta el badge del
  * sidebar en cada navegación: tiene que seguir siendo barato.
  */
+export const FacultyStatsSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    shortName: z.string().nullable(),
+    logoUrl: z.string().nullable(),
+    subjects: z.number().int(),
+    subjectsWithResources: z
+      .number()
+      .int()
+      .describe('Materias de la facultad con ≥1 recurso publicado'),
+    careers: z.number().int(),
+    resources: z.object({
+      pending: z.number().int(),
+      published: z.number().int(),
+      rejected: z.number().int(),
+    }),
+    downloads: z.number().int().describe('Suma histórica de descargas de sus recursos publicados'),
+    contributors: z.number().int().describe('Usuarios distintos que subieron recursos'),
+  })
+  .meta({ id: 'FacultyStats' });
+
 export const AdminStatsSchema = z
   .object({
     resources: z.object({
@@ -34,12 +56,22 @@ export const AdminStatsSchema = z
       subjectsWithoutResources: z.number().int(),
     }),
     counts: z.object({
-      users: z.number().int(),
+      users: z
+        .number()
+        .int()
+        .describe('Total de usuarios. Siempre global: users no tiene facultad'),
+      contributors: z
+        .number()
+        .int()
+        .describe('Usuarios distintos que subieron al menos un recurso (respeta `facultyId`)'),
       subjects: z.number().int(),
       careers: z.number().int(),
       faculties: z.number().int(),
       universities: z.number().int(),
     }),
+    byFaculty: z
+      .array(FacultyStatsSchema)
+      .describe('Una fila por facultad, ordenada por publicados. Ignora `facultyId`'),
   })
   .meta({ id: 'AdminStats' });
 

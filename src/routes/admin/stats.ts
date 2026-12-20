@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { describeRoute } from 'hono-openapi';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod'; // ⚠️ zod clásico: la ENTRADA no usa el mismo dialecto que src/schemas/
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { resources, subjects, careers, faculties, universities, users } from '@/db/schema';
 import { verifyToken } from '@/middleware/auth';
@@ -34,6 +34,27 @@ const NOW_UTC = sql`(now() AT TIME ZONE 'UTC')`;
 /** `interval` a partir de una cantidad de días, como bind param. */
 const daysAgo = (days: number) => sql`${`${days} days`}::interval`;
 
+/**
+ * Filtro opcional por facultad, común a los cuatro endpoints.
+ *
+ * `min(1)`: un `facultyId=` vacío es un bug del cliente, no "sin filtro". Dejarlo
+ * pasar filtraría por `faculty_id = ''` y el dashboard mostraría todo en cero.
+ */
+const facultyFilter = { facultyId: z.string().min(1).optional() };
+
+/**
+ * Recursos que pertenecen a la facultad, vía su materia (`subjects.faculty_id`).
+ * Sin facultad devuelve `TRUE`, así sirve igual en un `and(...)` del query
+ * builder y en el `WHERE` de una query cruda.
+ *
+ * La columna va calificada (`"resources"."subject_id"`), así que no se puede
+ * usar en una query que le ponga alias a `resources`.
+ */
+const resourceInFaculty = (facultyId: string | undefined): SQL =>
+  facultyId
+    ? sql`${resources.subjectId} IN (SELECT id FROM subjects WHERE faculty_id = ${facultyId})`
+    : sql`TRUE`;
+
 // ─── GET / — métricas para el dashboard ──────────────────────────────────────
 
 app.get(
@@ -42,11 +63,20 @@ app.get(
     tags: ['Admin'],
     summary: 'Métricas del dashboard',
     security: bearerAuth,
-    description: 'Una sola llamada devuelve todos los contadores. No hay endpoints por métrica.',
-    responses: { 200: json(AdminStatsSchema, 'Métricas'), ...errors(401, 403) },
+    description:
+      'Una sola llamada devuelve todos los contadores. No hay endpoints por métrica. ' +
+      'Con `facultyId`, los contadores de recursos, materias y carreras se limitan a esa ' +
+      'facultad; `users`, `faculties`, `universities` y `byFaculty` siguen siendo globales.',
+    responses: { 200: json(AdminStatsSchema, 'Métricas'), ...errors(400, 401, 403) },
   }),
   ...adminGuard,
+  zValidator('query', z.object(facultyFilter)),
   async (c) => {
+    const { facultyId } = c.req.valid('query');
+    const inFaculty = resourceInFaculty(facultyId);
+    const subjectInFaculty = facultyId ? eq(subjects.facultyId, facultyId) : undefined;
+    const careerInFaculty = facultyId ? eq(careers.facultyId, facultyId) : undefined;
+
     const [
       statusRows,
       typeRows,
@@ -56,24 +86,39 @@ app.get(
       [facultyCount],
       [universityCount],
       [userCount],
+      [contributorCount],
+      facultyRows,
     ] = await Promise.all([
       db
         .select({ status: resources.status, count: sql<number>`count(*)::int` })
         .from(resources)
+        .where(inFaculty)
         .groupBy(resources.status),
       db
         .select({ type: resources.type, count: sql<number>`count(*)::int` })
         .from(resources)
+        .where(inFaculty)
         .groupBy(resources.type),
-      db.select({ count: sql<number>`count(*)::int` }).from(subjects),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(subjects)
+        .where(subjectInFaculty),
       db
         .select({ count: sql<number>`count(distinct ${resources.subjectId})::int` })
         .from(resources)
-        .where(eq(resources.status, 'published')),
-      db.select({ count: sql<number>`count(*)::int` }).from(careers),
+        .where(and(eq(resources.status, 'published'), inFaculty)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(careers)
+        .where(careerInFaculty),
       db.select({ count: sql<number>`count(*)::int` }).from(faculties),
       db.select({ count: sql<number>`count(*)::int` }).from(universities),
       db.select({ count: sql<number>`count(*)::int` }).from(users),
+      db
+        .select({ count: sql<number>`count(distinct ${resources.uploadedBy})::int` })
+        .from(resources)
+        .where(inFaculty),
+      facultyBreakdown(),
     ]);
 
     const byStatus = { pending: 0, published: 0, rejected: 0 } as Record<string, number>;
@@ -97,20 +142,103 @@ app.get(
       },
       counts: {
         users: userCount?.count ?? 0,
+        contributors: contributorCount?.count ?? 0,
         subjects: totalSubjects,
         careers: careerCount?.count ?? 0,
         faculties: facultyCount?.count ?? 0,
         universities: universityCount?.count ?? 0,
       },
+      byFaculty: facultyRows,
     });
   },
 );
+
+/**
+ * Una fila por facultad, para comparar facultades entre sí. Ignora el filtro
+ * `facultyId` a propósito: es la vista de conjunto.
+ *
+ * SQL crudo porque cada contador sale de una tabla distinta. Cada uno se
+ * pre-agrega en su propia subquery por `faculty_id` antes de unirse a
+ * `faculties`: juntar `subjects`, `careers` y `resources` en un solo `JOIN`
+ * multiplicaría las filas y inflaría todos los `count`.
+ *
+ * Los `::int` no son cosméticos: `count()` y `sum()` devuelven `bigint`, y
+ * node-postgres lo serializa como STRING.
+ */
+async function facultyBreakdown() {
+  const { rows } = await db.execute<{
+    id: string;
+    name: string;
+    shortName: string | null;
+    logoUrl: string | null;
+    subjects: number;
+    subjectsWithResources: number;
+    careers: number;
+    pending: number;
+    published: number;
+    rejected: number;
+    downloads: number;
+    contributors: number;
+  }>(sql`
+    WITH s AS (
+      SELECT faculty_id, count(*)::int AS n FROM subjects GROUP BY faculty_id
+    ),
+    c AS (
+      SELECT faculty_id, count(*)::int AS n FROM careers GROUP BY faculty_id
+    ),
+    r AS (
+      SELECT sub.faculty_id,
+             count(*) FILTER (WHERE r.status = 'pending')::int   AS pending,
+             count(*) FILTER (WHERE r.status = 'published')::int AS published,
+             count(*) FILTER (WHERE r.status = 'rejected')::int  AS rejected,
+             count(DISTINCT r.subject_id) FILTER (WHERE r.status = 'published')::int
+               AS subjects_with_resources,
+             coalesce(sum(r.download_count) FILTER (WHERE r.status = 'published'), 0)::int
+               AS downloads,
+             count(DISTINCT r.uploaded_by)::int AS contributors
+      FROM resources r
+      JOIN subjects sub ON sub.id = r.subject_id
+      GROUP BY sub.faculty_id
+    )
+    SELECT f.id,
+           f.name,
+           f.short_name AS "shortName",
+           f.logo_url   AS "logoUrl",
+           coalesce(s.n, 0)                       AS subjects,
+           coalesce(r.subjects_with_resources, 0) AS "subjectsWithResources",
+           coalesce(c.n, 0)                       AS careers,
+           coalesce(r.pending, 0)                 AS pending,
+           coalesce(r.published, 0)               AS published,
+           coalesce(r.rejected, 0)                AS rejected,
+           coalesce(r.downloads, 0)               AS downloads,
+           coalesce(r.contributors, 0)            AS contributors
+    FROM faculties f
+    LEFT JOIN s ON s.faculty_id = f.id
+    LEFT JOIN c ON c.faculty_id = f.id
+    LEFT JOIN r ON r.faculty_id = f.id
+    ORDER BY coalesce(r.published, 0) DESC, f.name
+  `);
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    shortName: row.shortName,
+    logoUrl: row.logoUrl,
+    subjects: row.subjects,
+    subjectsWithResources: row.subjectsWithResources,
+    careers: row.careers,
+    resources: { pending: row.pending, published: row.published, rejected: row.rejected },
+    downloads: row.downloads,
+    contributors: row.contributors,
+  }));
+}
 
 // ─── GET /activity — serie temporal de subidas y publicaciones ───────────────
 
 const activityQuery = z.object({
   days: z.coerce.number().int().min(1).max(365).default(30),
   granularity: z.enum(['day', 'week']).default('day'),
+  ...facultyFilter,
 });
 
 app.get(
@@ -127,7 +255,8 @@ app.get(
   ...adminGuard,
   zValidator('query', activityQuery),
   async (c) => {
-    const { days, granularity } = c.req.valid('query');
+    const { days, granularity, facultyId } = c.req.valid('query');
+    const inFaculty = resourceInFaculty(facultyId);
     const step = granularity === 'week' ? '7 days' : '1 day';
 
     /**
@@ -162,6 +291,7 @@ app.get(
                count(*)::int AS n
         FROM resources
         WHERE created_at >= ${NOW_UTC} - ${daysAgo(days)}
+          AND ${inFaculty}
         GROUP BY 1
       ),
       pubs AS (
@@ -170,6 +300,7 @@ app.get(
         FROM resources
         WHERE published_at IS NOT NULL
           AND published_at >= ${NOW_UTC} - ${daysAgo(days)}
+          AND ${inFaculty}
         GROUP BY 1
       )
       SELECT to_char(b.bucket, 'YYYY-MM-DD') AS date,
@@ -224,6 +355,7 @@ app.get(
 const rankingsQuery = z.object({
   days: z.coerce.number().int().min(1).max(365).default(90),
   limit: z.coerce.number().int().min(1).max(50).default(10),
+  ...facultyFilter,
 });
 
 app.get(
@@ -240,7 +372,8 @@ app.get(
   ...adminGuard,
   zValidator('query', rankingsQuery),
   async (c) => {
-    const { days, limit } = c.req.valid('query');
+    const { days, limit, facultyId } = c.req.valid('query');
+    const inFaculty = resourceInFaculty(facultyId);
 
     const [topUploaders, topResources] = await Promise.all([
       db
@@ -254,7 +387,7 @@ app.get(
         // `users.email` queda afuera a propósito: para un ranking alcanza el
         // display name, y este endpoint no tiene por qué filtrar PII.
         .innerJoin(users, eq(users.id, resources.uploadedBy))
-        .where(sql`${resources.createdAt} >= ${NOW_UTC} - ${daysAgo(days)}`)
+        .where(and(sql`${resources.createdAt} >= ${NOW_UTC} - ${daysAgo(days)}`, inFaculty))
         .groupBy(users.id, users.displayName)
         .orderBy(sql`count(*) FILTER (WHERE ${resources.status} = 'published') DESC, count(*) DESC`)
         .limit(limit),
@@ -269,7 +402,7 @@ app.get(
         })
         .from(resources)
         .leftJoin(subjects, eq(subjects.id, resources.subjectId))
-        .where(eq(resources.status, 'published'))
+        .where(and(eq(resources.status, 'published'), inFaculty))
         .orderBy(desc(resources.downloadCount))
         .limit(limit),
     ]);
@@ -282,6 +415,7 @@ app.get(
 
 const moderationQuery = z.object({
   days: z.coerce.number().int().min(1).max(365).default(90),
+  ...facultyFilter,
 });
 
 /** Cuánto hace que un pendiente está esperando, en la unidad que se pida. */
@@ -301,7 +435,8 @@ app.get(
   ...adminGuard,
   zValidator('query', moderationQuery),
   async (c) => {
-    const { days } = c.req.valid('query');
+    const { days, facultyId } = c.req.valid('query');
+    const inFaculty = resourceInFaculty(facultyId);
 
     /**
      * SQL crudo: `percentile_cont` es un agregado de conjunto ordenado
@@ -334,6 +469,7 @@ app.get(
         -- darían un lead time negativo y ensuciarían el promedio
         AND published_at >= created_at
         AND published_at >= ${NOW_UTC} - ${daysAgo(days)}
+        AND ${inFaculty}
     `);
 
     // Una sola pasada sobre los pendientes: `FILTER` evita cuatro queries.
@@ -347,7 +483,7 @@ app.get(
         oldestCreatedAt: sql<Date | null>`min(${resources.createdAt})`,
       })
       .from(resources)
-      .where(eq(resources.status, 'pending'));
+      .where(and(eq(resources.status, 'pending'), inFaculty));
 
     const [leadTimeResult, [queue]] = await Promise.all([leadTimePromise, queuePromise]);
     const lead = leadTimeResult.rows[0];
