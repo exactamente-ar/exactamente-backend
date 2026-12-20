@@ -211,7 +211,7 @@ Requires `Authorization: Bearer <token>`.
 | `careerId`   | string       | No       | Filter by career        |
 | `facultyId`  | string       | No       | Filter by faculty       |
 | `year`       | number (1–5) | No       | Academic year           |
-| `quadmester` | number (1–2) | No       | Semester                |
+| `quadmester` | number (1–2) | No       | Semester, exact match   |
 | `search`     | string       | No       | Search by title         |
 | `page`       | number       | No       | Default `1`             |
 | `limit`      | number       | No       | Default `20`, max `100` |
