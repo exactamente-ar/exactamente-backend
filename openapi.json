@@ -369,10 +369,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -431,9 +438,17 @@
             "maximum": 9007199254740991
           },
           "quadmester": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -511,10 +526,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -588,10 +610,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -661,10 +690,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "description": "1 o 2",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -741,9 +777,17 @@
             "maximum": 5
           },
           "quadmester": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2
+            "description": "1, 2 o null = sin cuatrimestre fijo",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -7991,10 +8035,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",
@@ -8132,10 +8183,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",
@@ -8281,10 +8339,17 @@
                       "maximum": 5
                     },
                     "quadmester": {
-                      "description": "1 o 2",
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2
+                      "description": "1, 2 o null = sin cuatrimestre fijo",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string",

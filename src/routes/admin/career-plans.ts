@@ -124,7 +124,11 @@ app.get(
         .leftJoin(resources, eq(resources.subjectId, subjects.id))
         .where(eq(careerSubjects.planId, id))
         .groupBy(subjects.id)
-        .orderBy(asc(subjects.year), asc(subjects.quadmester), asc(subjects.title))
+        .orderBy(
+          asc(subjects.year),
+          sql`${subjects.quadmester} asc nulls last`,
+          asc(subjects.title),
+        )
         .limit(safeLimit)
         .offset(offset),
       db

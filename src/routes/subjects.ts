@@ -64,6 +64,7 @@ app.get(
     const conditions = [];
     if (facultyId) conditions.push(eq(subjects.facultyId, facultyId));
     if (year) conditions.push(eq(subjects.year, year));
+    // Igualdad exacta: filtrar por 1 o 2 deja afuera las materias sin cuatrimestre fijo.
     if (quadmester) conditions.push(eq(subjects.quadmester, quadmester));
     if (search) {
       const normalized = search
@@ -96,7 +97,8 @@ app.get(
             },
           },
         },
-        orderBy: (s, { asc }) => [asc(s.year), asc(s.quadmester), asc(s.title)],
+        // Las materias sin cuatrimestre fijo (`null`) van al final de su año.
+        orderBy: (s, { asc }) => [asc(s.year), sql`${s.quadmester} asc nulls last`, asc(s.title)],
       }),
       db
         .select({ count: sql<number>`count(*)::int` })

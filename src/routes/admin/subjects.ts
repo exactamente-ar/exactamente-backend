@@ -58,7 +58,11 @@ app.get(
         .leftJoin(resources, eq(resources.subjectId, subjects.id))
         .where(whereClause)
         .groupBy(subjects.id)
-        .orderBy(asc(subjects.year), asc(subjects.quadmester), asc(subjects.title))
+        .orderBy(
+          asc(subjects.year),
+          sql`${subjects.quadmester} asc nulls last`,
+          asc(subjects.title),
+        )
         .limit(safeLimit)
         .offset(offset),
       db
@@ -79,7 +83,9 @@ const createSchema = z.object({
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
   year: z.number().int().positive(),
-  quadmester: z.number().int().min(1).max(2),
+  // Requerido pero nullable: `null` = sin cuatrimestre fijo (talleres, prácticas).
+  // Omitirlo sigue siendo un 400, como antes.
+  quadmester: z.number().int().min(1).max(2).nullable(),
 });
 
 app.post(
@@ -142,7 +148,8 @@ const updateSchema = z.object({
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
   year: z.number().int().positive().optional(),
-  quadmester: z.number().int().min(1).max(2).optional(),
+  // `null` borra el cuatrimestre; omitirlo no lo toca.
+  quadmester: z.number().int().min(1).max(2).nullable().optional(),
 });
 
 app.patch(
