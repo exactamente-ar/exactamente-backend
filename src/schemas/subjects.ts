@@ -113,6 +113,11 @@ export const CareerPlanSubjectSchema = z
   })
   .meta({ id: 'CareerPlanSubject' });
 
+/** `PUT /admin/career-plans/:id/subjects`: cuántas asignaciones se crearon o actualizaron. */
+export const CareerPlanSubjectsUpsertSchema = z
+  .object({ upserted: z.number().int().describe('Materias creadas o actualizadas en el plan') })
+  .meta({ id: 'CareerPlanSubjectsUpsert' });
+
 export type Subject = z.infer<typeof SubjectSchema>;
 export type SubjectWithCareers = z.infer<typeof SubjectWithCareersSchema>;
 export type SubjectDetail = z.infer<typeof SubjectDetailSchema>;

@@ -49,7 +49,7 @@ app.use(
   cors({
     origin: [...env.CORS_ORIGIN.split(','), env.ADMIN_ORIGIN],
     allowHeaders: ['Content-Type', 'Authorization'],
-    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
 );
 
