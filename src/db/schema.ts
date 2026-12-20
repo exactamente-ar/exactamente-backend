@@ -142,7 +142,7 @@ export const subjects = pgTable(
     urlMoodle: varchar('url_moodle', { length: 512 }).default(''),
     urlPrograma: varchar('url_programa', { length: 512 }).default(''),
     year: smallint('year').notNull(),
-    quadmester: smallint('quadmester').notNull(),
+    quadmester: smallint('quadmester'), // null = sin cuatrimestre fijo (talleres, prácticas)
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
@@ -165,7 +165,7 @@ export const careerSubjects = pgTable(
       .notNull()
       .references(() => subjects.id, { onDelete: 'cascade' }),
     year: smallint('year').notNull(),
-    quadmester: smallint('quadmester').notNull(),
+    quadmester: smallint('quadmester'), // null = sin cuatrimestre fijo (talleres, prácticas)
   },
   (t) => ({
     pk: primaryKey({ columns: [t.careerId, t.planId, t.subjectId] }),

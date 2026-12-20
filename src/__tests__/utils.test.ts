@@ -3,6 +3,7 @@ import { slugify } from '@/utils/slugify';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { safeDownloadFilename, contentDisposition } from '@/utils/contentDisposition';
 import { resolveRange, truncateToBucket } from '@/utils/timeseries';
+import { isUniqueViolation } from '@/utils/dbErrors';
 
 describe('slugify', () => {
   it('convierte a minúsculas con guiones', () => {
@@ -194,5 +195,23 @@ describe('resolveRange', () => {
     const range = resolveRange(365, 'day', now);
     expect(range.expectedBuckets).toBe(366);
     expect(range.to).toBe('2026-03-11');
+  });
+});
+
+describe('isUniqueViolation', () => {
+  it('reconoce el código 23505 de pg', () => {
+    expect(isUniqueViolation(Object.assign(new Error('dup'), { code: '23505' }))).toBe(true);
+  });
+
+  it('lo encuentra también envuelto en `cause`', () => {
+    const pgError = Object.assign(new Error('dup'), { code: '23505' });
+    expect(isUniqueViolation(new Error('Failed query', { cause: pgError }))).toBe(true);
+  });
+
+  it('no confunde otros errores', () => {
+    expect(isUniqueViolation(Object.assign(new Error('fk'), { code: '23503' }))).toBe(false);
+    expect(isUniqueViolation(new Error('x'))).toBe(false);
+    expect(isUniqueViolation(null)).toBe(false);
+    expect(isUniqueViolation('23505')).toBe(false);
   });
 });

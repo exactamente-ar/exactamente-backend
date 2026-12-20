@@ -9,6 +9,12 @@ import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { slugify } from '@/utils/slugify';
+import { isUniqueViolation } from '@/utils/dbErrors';
+import {
+  shortNameCreateInput,
+  shortNameUpdateInput,
+  slugInput,
+} from '@/validators/catalog.validators';
 import type { AppContext } from '@/types';
 import { CareerSchema, PaginatedCareerSchema } from '@/schemas';
 import { json, errors, bearerAuth } from '@/openapi/helpers';
@@ -57,24 +63,43 @@ app.get(
 const createSchema = z.object({
   facultyId: z.string().min(1),
   name: z.string().min(1).max(255),
+  shortName: shortNameCreateInput.optional(),
+  slug: slugInput.optional(),
 });
+
+const SLUG_TAKEN = 'Ya existe una carrera con ese slug en esta facultad';
 
 app.post(
   '/',
   describeRoute({
     tags: ['Admin'],
     summary: 'Crear carrera',
+    description:
+      '`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa facultad.',
     security: bearerAuth,
-    responses: { 201: json(CareerSchema, 'Carrera creada'), ...errors(400, 401, 403) },
+    responses: { 201: json(CareerSchema, 'Carrera creada'), ...errors(400, 401, 403, 409) },
   }),
   ...adminGuard,
   zValidator('json', createSchema),
   async (c) => {
-    const { facultyId, name } = c.req.valid('json');
+    const { facultyId, name, shortName, slug } = c.req.valid('json');
     const id = crypto.randomUUID();
-    const slug = slugify(name);
-    const [career] = await db.insert(careers).values({ id, facultyId, name, slug }).returning();
-    return c.json(career, 201);
+    try {
+      const [career] = await db
+        .insert(careers)
+        .values({
+          id,
+          facultyId,
+          name,
+          slug: slug ?? slugify(name),
+          ...(shortName !== undefined && { shortName }),
+        })
+        .returning();
+      return c.json(career, 201);
+    } catch (err) {
+      if (isUniqueViolation(err)) return c.json({ error: SLUG_TAKEN }, 409);
+      throw err;
+    }
   },
 );
 
@@ -96,32 +121,49 @@ app.get(
   },
 );
 
-// PATCH /:id — actualizar nombre
-const updateSchema = z.object({
-  name: z.string().min(1).max(255),
-});
+// PATCH /:id — actualizar nombre y/o nombre corto
+const updateSchema = z
+  .object({
+    name: z.string().min(1).max(255).optional(),
+    shortName: shortNameUpdateInput.optional(),
+  })
+  .refine((b) => b.name !== undefined || b.shortName !== undefined, {
+    message: 'Mandá al menos name o shortName',
+  });
 
 app.patch(
   '/:id',
   describeRoute({
     tags: ['Admin'],
     summary: 'Actualizar carrera',
+    description:
+      'Cambia `name` (y regenera el slug) y/o `shortName` (`null` lo borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la facultad.',
     security: bearerAuth,
-    responses: { 200: json(CareerSchema, 'Carrera actualizada'), ...errors(400, 401, 403, 404) },
+    responses: {
+      200: json(CareerSchema, 'Carrera actualizada'),
+      ...errors(400, 401, 403, 404, 409),
+    },
   }),
   ...adminGuard,
   zValidator('json', updateSchema),
   async (c) => {
     const id = c.req.param('id');
-    const { name } = c.req.valid('json');
-    const slug = slugify(name);
-    const [career] = await db
-      .update(careers)
-      .set({ name, slug })
-      .where(eq(careers.id, id))
-      .returning();
-    if (!career) return c.json({ error: 'Carrera no encontrada' }, 404);
-    return c.json(career);
+    const { name, shortName } = c.req.valid('json');
+    try {
+      const [career] = await db
+        .update(careers)
+        .set({
+          ...(name !== undefined && { name, slug: slugify(name) }),
+          ...(shortName !== undefined && { shortName }),
+        })
+        .where(eq(careers.id, id))
+        .returning();
+      if (!career) return c.json({ error: 'Carrera no encontrada' }, 404);
+      return c.json(career);
+    } catch (err) {
+      if (isUniqueViolation(err)) return c.json({ error: SLUG_TAKEN }, 409);
+      throw err;
+    }
   },
 );
 

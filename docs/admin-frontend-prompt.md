@@ -88,7 +88,7 @@ Cada sección muestra:
 - **Facultad:** `name` (universityId viene del contexto de navegación)
 - **Carrera:** `name` (facultyId viene del contexto de navegación)
 - **Plan:** `name`, `year` (careerId viene del contexto de navegación)
-- **Materia:** `title`, `year`, `quadmester` (1 o 2), `description?`, `urlMoodle?`, `urlPrograma?` (facultyId viene del contexto)
+- **Materia:** `title`, `year`, `quadmester` (1, 2 o `null` = sin cuatrimestre fijo), `description?`, `urlMoodle?`, `urlPrograma?` (facultyId viene del contexto)
 
 Validación mínima: campos requeridos no vacíos. Mostrar errores del backend en el formulario.
 

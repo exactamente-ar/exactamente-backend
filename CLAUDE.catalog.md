@@ -24,6 +24,11 @@ Se auto-generan desde `name` y son únicos **dentro del padre**: el slug de una
 facultad es único por universidad, no globalmente. Dos universidades pueden
 tener cada una su facultad `exactas`.
 
+Al crear una facultad o carrera se puede mandar un `slug` explícito (kebab-case
+en minúsculas, máx. 100). Si choca con otro del mismo padre — explícito o
+generado, al crear o al renombrar — es `409`, no `500`. Por PATCH el slug no se
+edita: solo se regenera al cambiar `name`.
+
 ## Eliminación
 
 Cascada protegida: no se puede borrar nada que tenga hijos. El error siempre es
