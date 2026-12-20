@@ -2,15 +2,15 @@ import { Hono } from 'hono';
 import { describeRoute } from 'hono-openapi';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { subjects, resources } from '@/db/schema';
+import { subjects, resources, subjectPrerequisites } from '@/db/schema';
 import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { slugify } from '@/utils/slugify';
 import type { AppContext } from '@/types';
-import { PaginatedAdminSubjectSchema, SubjectSchema } from '@/schemas';
+import { PaginatedAdminSubjectSchema, SubjectPrerequisitesSchema, SubjectSchema } from '@/schemas';
 import { json, errors, bearerAuth } from '@/openapi/helpers';
 
 const app = new Hono<AppContext>();
@@ -179,6 +179,88 @@ app.patch(
     const [subject] = await db.update(subjects).set(updates).where(eq(subjects.id, id)).returning();
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
     return c.json(subject);
+  },
+);
+
+// PUT /:id/prerequisites — reemplazar las correlativas
+const MAX_PREREQUISITES = 50;
+
+const prerequisitesSchema = z.object({
+  requiredIds: z
+    .array(z.string().min(1))
+    .max(MAX_PREREQUISITES)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Hay ids repetidos en requiredIds',
+    }),
+});
+
+app.put(
+  '/:id/prerequisites',
+  describeRoute({
+    tags: ['Admin'],
+    summary: 'Reemplazar correlativas de una materia',
+    description: `Reemplaza el conjunto completo de materias requeridas (hasta ${MAX_PREREQUISITES}; \`[]\` las borra todas) en una transacción. Todas tienen que existir y ser de la misma facultad. Rechaza con 400 la autorreferencia y los ciclos directos (A requiere B y B ya requiere A); ciclos más largos no se detectan.`,
+    security: bearerAuth,
+    responses: {
+      200: json(SubjectPrerequisitesSchema, 'Correlativas guardadas'),
+      ...errors(400, 401, 403, 404),
+    },
+  }),
+  ...adminGuard,
+  zValidator('json', prerequisitesSchema),
+  async (c) => {
+    const id = c.req.param('id');
+    const { requiredIds } = c.req.valid('json');
+
+    const subject = await db.query.subjects.findFirst({
+      where: eq(subjects.id, id),
+      columns: { id: true, facultyId: true },
+    });
+    if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
+
+    if (requiredIds.includes(id)) {
+      return c.json({ error: 'Una materia no puede ser correlativa de sí misma' }, 400);
+    }
+
+    if (requiredIds.length > 0) {
+      const found = await db
+        .select({ id: subjects.id, facultyId: subjects.facultyId })
+        .from(subjects)
+        .where(inArray(subjects.id, requiredIds));
+      const facultyOf = new Map(found.map((s) => [s.id, s.facultyId]));
+      const invalid = requiredIds.filter((rid) => facultyOf.get(rid) !== subject.facultyId);
+      if (invalid.length > 0) {
+        return c.json(
+          { error: `Materias inexistentes o de otra facultad: ${invalid.join(', ')}` },
+          400,
+        );
+      }
+
+      const cycles = await db
+        .select({ subjectId: subjectPrerequisites.subjectId })
+        .from(subjectPrerequisites)
+        .where(
+          and(
+            inArray(subjectPrerequisites.subjectId, requiredIds),
+            eq(subjectPrerequisites.requiredId, id),
+          ),
+        );
+      if (cycles.length > 0) {
+        const ids = cycles.map((r) => r.subjectId).join(', ');
+        return c.json({ error: `Correlatividad circular: ${ids} ya requiere esta materia` }, 400);
+      }
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.delete(subjectPrerequisites).where(eq(subjectPrerequisites.subjectId, id));
+      if (requiredIds.length > 0) {
+        await tx
+          .insert(subjectPrerequisites)
+          .values(requiredIds.map((requiredId) => ({ subjectId: id, requiredId })));
+      }
+    });
+
+    return c.json({ subjectId: id, requiredIds });
   },
 );
 

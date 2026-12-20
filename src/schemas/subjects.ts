@@ -118,6 +118,14 @@ export const CareerPlanSubjectsUpsertSchema = z
   .object({ upserted: z.number().int().describe('Materias creadas o actualizadas en el plan') })
   .meta({ id: 'CareerPlanSubjectsUpsert' });
 
+/** `PUT /admin/subjects/:id/prerequisites`: el conjunto de correlativas que quedó guardado. */
+export const SubjectPrerequisitesSchema = z
+  .object({
+    subjectId: z.string(),
+    requiredIds: z.array(z.string()).describe('Materias que hay que tener para cursar esta'),
+  })
+  .meta({ id: 'SubjectPrerequisites' });
+
 export type Subject = z.infer<typeof SubjectSchema>;
 export type SubjectWithCareers = z.infer<typeof SubjectWithCareersSchema>;
 export type SubjectDetail = z.infer<typeof SubjectDetailSchema>;

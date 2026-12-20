@@ -30,6 +30,7 @@ const namedSchemas: Record<string, z.ZodType> = {
   AdminSubject: S.AdminSubjectSchema,
   CareerPlanSubject: S.CareerPlanSubjectSchema,
   CareerPlanSubjectsUpsert: S.CareerPlanSubjectsUpsertSchema,
+  SubjectPrerequisites: S.SubjectPrerequisitesSchema,
   // Recursos
   ResourceType: S.ResourceTypeSchema,
   ResourceSubtype: S.ResourceSubtypeSchema,
