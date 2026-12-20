@@ -10,6 +10,12 @@ import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { slugify } from '@/utils/slugify';
+import { isUniqueViolation } from '@/utils/dbErrors';
+import {
+  shortNameCreateInput,
+  shortNameUpdateInput,
+  slugInput,
+} from '@/validators/catalog.validators';
 import { ALLOWED_IMAGE_TYPES, isAllowedImageType, sniffImageType } from '@/utils/imageType';
 import { storage } from '@/services/storage';
 import type { AppContext } from '@/types';
@@ -60,27 +66,43 @@ app.get(
 const createSchema = z.object({
   universityId: z.string().min(1),
   name: z.string().min(1).max(255),
+  shortName: shortNameCreateInput.optional(),
+  slug: slugInput.optional(),
 });
+
+const SLUG_TAKEN = 'Ya existe una facultad con ese slug en esta universidad';
 
 app.post(
   '/',
   describeRoute({
     tags: ['Admin'],
     summary: 'Crear facultad',
+    description:
+      '`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa universidad.',
     security: bearerAuth,
-    responses: { 201: json(FacultySchema, 'Facultad creada'), ...errors(400, 401, 403) },
+    responses: { 201: json(FacultySchema, 'Facultad creada'), ...errors(400, 401, 403, 409) },
   }),
   ...adminGuard,
   zValidator('json', createSchema),
   async (c) => {
-    const { universityId, name } = c.req.valid('json');
+    const { universityId, name, shortName, slug } = c.req.valid('json');
     const id = crypto.randomUUID();
-    const slug = slugify(name);
-    const [faculty] = await db
-      .insert(faculties)
-      .values({ id, universityId, name, slug })
-      .returning();
-    return c.json(faculty, 201);
+    try {
+      const [faculty] = await db
+        .insert(faculties)
+        .values({
+          id,
+          universityId,
+          name,
+          slug: slug ?? slugify(name),
+          ...(shortName !== undefined && { shortName }),
+        })
+        .returning();
+      return c.json(faculty, 201);
+    } catch (err) {
+      if (isUniqueViolation(err)) return c.json({ error: SLUG_TAKEN }, 409);
+      throw err;
+    }
   },
 );
 
@@ -108,6 +130,7 @@ const DESCRIPTION_MAX_LENGTH = 2000;
 const updateSchema = z
   .object({
     name: z.string().min(1).max(255).optional(),
+    shortName: shortNameUpdateInput.optional(),
     // Cadena vacía o solo espacios cuenta como "sin descripción": se guarda null.
     description: z
       .string()
@@ -117,8 +140,8 @@ const updateSchema = z
       .optional()
       .transform((d) => (d === '' ? null : d)),
   })
-  .refine((b) => b.name !== undefined || b.description !== undefined, {
-    message: 'Mandá al menos name o description',
+  .refine((b) => b.name !== undefined || b.shortName !== undefined || b.description !== undefined, {
+    message: 'Mandá al menos name, shortName o description',
   });
 
 app.patch(
@@ -126,25 +149,34 @@ app.patch(
   describeRoute({
     tags: ['Admin'],
     summary: 'Actualizar facultad',
-    description: `Cambia \`name\` (y regenera el slug) y/o \`description\` (máx. ${DESCRIPTION_MAX_LENGTH} caracteres; \`null\` la borra). Hace falta al menos uno.`,
+    description: `Cambia \`name\` (y regenera el slug), \`shortName\` (\`null\` lo borra) y/o \`description\` (máx. ${DESCRIPTION_MAX_LENGTH} caracteres; \`null\` la borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la universidad.`,
     security: bearerAuth,
-    responses: { 200: json(FacultySchema, 'Facultad actualizada'), ...errors(400, 401, 403, 404) },
+    responses: {
+      200: json(FacultySchema, 'Facultad actualizada'),
+      ...errors(400, 401, 403, 404, 409),
+    },
   }),
   ...adminGuard,
   zValidator('json', updateSchema),
   async (c) => {
     const id = c.req.param('id');
-    const { name, description } = c.req.valid('json');
-    const [faculty] = await db
-      .update(faculties)
-      .set({
-        ...(name !== undefined && { name, slug: slugify(name) }),
-        ...(description !== undefined && { description }),
-      })
-      .where(eq(faculties.id, id))
-      .returning();
-    if (!faculty) return c.json({ error: 'Facultad no encontrada' }, 404);
-    return c.json(faculty);
+    const { name, shortName, description } = c.req.valid('json');
+    try {
+      const [faculty] = await db
+        .update(faculties)
+        .set({
+          ...(name !== undefined && { name, slug: slugify(name) }),
+          ...(shortName !== undefined && { shortName }),
+          ...(description !== undefined && { description }),
+        })
+        .where(eq(faculties.id, id))
+        .returning();
+      if (!faculty) return c.json({ error: 'Facultad no encontrada' }, 404);
+      return c.json(faculty);
+    } catch (err) {
+      if (isUniqueViolation(err)) return c.json({ error: SLUG_TAKEN }, 409);
+      throw err;
+    }
   },
 );
 

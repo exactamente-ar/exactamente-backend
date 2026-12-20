@@ -5656,6 +5656,7 @@
           "Admin"
         ],
         "summary": "Crear facultad",
+        "description": "`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa universidad.",
         "security": [
           {
             "bearerAuth": []
@@ -5784,6 +5785,25 @@
           },
           "403": {
             "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -5974,7 +5994,7 @@
           "Admin"
         ],
         "summary": "Actualizar facultad",
-        "description": "Cambia `name` (y regenera el slug) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno.",
+        "description": "Cambia `name` (y regenera el slug), `shortName` (`null` lo borra) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la universidad.",
         "security": [
           {
             "bearerAuth": []
@@ -6122,6 +6142,25 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -6724,6 +6763,7 @@
           "Admin"
         ],
         "summary": "Crear carrera",
+        "description": "`shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa facultad.",
         "security": [
           {
             "bearerAuth": []
@@ -6815,6 +6855,25 @@
           },
           "403": {
             "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
@@ -6968,6 +7027,7 @@
           "Admin"
         ],
         "summary": "Actualizar carrera",
+        "description": "Cambia `name` (y regenera el slug) y/o `shortName` (`null` lo borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la facultad.",
         "security": [
           {
             "bearerAuth": []
@@ -7078,6 +7138,25 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
