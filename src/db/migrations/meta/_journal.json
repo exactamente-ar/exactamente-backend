@@ -99,6 +99,13 @@
       "when": 1785715200000,
       "tag": "0013_add_logo_url_to_faculties",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1785801600000,
+      "tag": "0014_make_quadmester_nullable",
+      "breakpoints": true
     }
   ]
 }
