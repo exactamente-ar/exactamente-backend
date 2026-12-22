@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.5.0...v1.6.0) (2026-12-20)
+
+
+### Features
+
+* **stats:** add faculty filter and per-faculty breakdown to admin stats ([34a87f6](https://github.com/exactamente-ar/exactamente-backend/commit/34a87f693f49b1fd6dc025be6af5e60259fe3f59))
+* **stats:** add faculty filter and per-faculty breakdown to admin stats ([b143227](https://github.com/exactamente-ar/exactamente-backend/commit/b1432279d3b150090dc887950d45bffcdcd24f76))
+
 ## [1.5.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 
