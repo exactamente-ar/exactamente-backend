@@ -60,9 +60,10 @@ function buildResourceTitle(
       ? data.subtype.charAt(0).toUpperCase() + data.subtype.slice(1)
       : type.charAt(0).toUpperCase() + type.slice(1);
   let base = `${label} - ${subjectTitle}`;
-  if (data.examYear && data.examMonth) {
+  if (data.examYear) {
     const dayStr = data.examDay ? `${data.examDay} ` : '';
-    base += ` - ${dayStr}${MONTHS_ES[data.examMonth - 1]} ${data.examYear}`;
+    const monthStr = data.examMonth ? `${dayStr}${MONTHS_ES[data.examMonth - 1]} ` : '';
+    base += ` - ${monthStr}${data.examYear}`;
   }
   if (data.topic) base += ` (Tema ${data.topic})`;
   return base;
