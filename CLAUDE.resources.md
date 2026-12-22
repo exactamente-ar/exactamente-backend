@@ -57,10 +57,11 @@ viejas viene de la migración de Drive, no de descargas medidas.
 | ----------------------- | ---------- | ------------- | ------------- |
 | `title`                 | requerido  | auto-generado | auto-generado |
 | `subtype`               | prohibido  | **requerido** | prohibido     |
-| `examDay`               | null       | null          | **requerido** |
-| `examYear`, `examMonth` | requeridos | requeridos    | requeridos    |
+| `examDay`               | null       | null          | opcionales    |
+| `examYear`, `examMonth` | opcionales | opcionales    | opcionales    |
 
-`examDay` es requerido en finales porque hay varias fechas de final por mes.
+La fecha es opcional (muchos exámenes viejos no la tienen), pero sin huecos:
+`examMonth` requiere `examYear` y `examDay` requiere `examMonth`.
 
 El título auto-generado sale así: `"Recuperatorio - Álgebra - Jun 2024 (Tema 2)"`.
 
