@@ -1,6 +1,6 @@
 {
   "name": "exactamente-backend",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "license": "MIT",
   "scripts": {
     "//prepare": "`|| true` es obligatorio: bun install lo ejecuta también dentro del Dockerfile, donde no hay .git y lefthook falla. Sin eso se cae el build de producción.",
