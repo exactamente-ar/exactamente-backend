@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.6.0...v1.7.0) (2026-12-22)
+
+
+### Features
+
+* **resources:** make the exam date optional on upload ([81488a8](https://github.com/exactamente-ar/exactamente-backend/commit/81488a82be2278b326eae9adb0b1291787540aef))
+* **resources:** make the exam date optional on upload ([20b53ae](https://github.com/exactamente-ar/exactamente-backend/commit/20b53aef8a1aa62f519b6c0e221a050dcc2c9de4))
+
+
+### Bug Fixes
+
+* **subjects:** filter year and term by the career plan ([f042cad](https://github.com/exactamente-ar/exactamente-backend/commit/f042cada401701944295b4fdf2acfc9642c92f94))
+* **subjects:** filter year and term by the career plan ([f89146a](https://github.com/exactamente-ar/exactamente-backend/commit/f89146a7d4c692457e12b31f5cd6c2d6edfbc614))
+
 ## [1.6.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.5.0...v1.6.0) (2026-12-20)
 
 
