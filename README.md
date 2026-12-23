@@ -507,8 +507,8 @@ Sube un recurso para moderación.
 | `type`      | `resumen` \| `parcial` \| `final`                          | Sí                  | Tipo de recurso       |
 | `title`     | string                                                     | Si `type='resumen'` | Título del recurso    |
 | `subtype`   | `parcial` \| `recuperatorio` \| `prefinal` \| `parcialito` | Si `type='parcial'` | Subtipo               |
-| `examYear`  | number                                                     | Sí                  | Año del examen        |
-| `examMonth` | number                                                     | Sí                  | Mes del examen (1–12) |
+| `examYear`  | number                                                     | No                  | Año del examen        |
+| `examMonth` | number                                                     | No                  | Mes del examen (1–12) |
 | `topic`     | number                                                     | No                  | Tema (1–5)            |
 | `notes`     | string                                                     | No                  | Notas adicionales     |
 

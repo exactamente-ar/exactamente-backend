@@ -1428,6 +1428,13 @@
             "type": "object",
             "properties": {
               "users": {
+                "description": "Total de usuarios. Siempre global: users no tiene facultad",
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "contributors": {
+                "description": "Usuarios distintos que subieron al menos un recurso (respeta `facultyId`)",
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -1455,18 +1462,126 @@
             },
             "required": [
               "users",
+              "contributors",
               "subjects",
               "careers",
               "faculties",
               "universities"
             ],
             "additionalProperties": false
+          },
+          "byFaculty": {
+            "description": "Una fila por facultad, ordenada por publicados. Ignora `facultyId`",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacultyStats"
+            }
           }
         },
         "required": [
           "resources",
           "coverage",
-          "counts"
+          "counts",
+          "byFaculty"
+        ],
+        "additionalProperties": false
+      },
+      "FacultyStats": {
+        "id": "FacultyStats",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subjects": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "subjectsWithResources": {
+            "description": "Materias de la facultad con ≥1 recurso publicado",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "careers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "published": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "rejected": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "pending",
+              "published",
+              "rejected"
+            ],
+            "additionalProperties": false
+          },
+          "downloads": {
+            "description": "Suma histórica de descargas de sus recursos publicados",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "contributors": {
+            "description": "Usuarios distintos que subieron recursos",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "logoUrl",
+          "subjects",
+          "subjectsWithResources",
+          "careers",
+          "resources",
+          "downloads",
+          "contributors"
         ],
         "additionalProperties": false
       },
@@ -9046,7 +9161,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Una sola llamada devuelve todos los contadores. No hay endpoints por métrica.",
+        "description": "Una sola llamada devuelve todos los contadores. No hay endpoints por métrica. Con `facultyId`, los contadores de recursos, materias y carreras se limitan a esa facultad; `users`, `faculties`, `universities` y `byFaculty` siguen siendo globales.",
         "responses": {
           "200": {
             "description": "Métricas",
@@ -9145,6 +9260,13 @@
                       "type": "object",
                       "properties": {
                         "users": {
+                          "description": "Total de usuarios. Siempre global: users no tiene facultad",
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "contributors": {
+                          "description": "Usuarios distintos que subieron al menos un recurso (respeta `facultyId`)",
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
@@ -9172,17 +9294,45 @@
                       },
                       "required": [
                         "users",
+                        "contributors",
                         "subjects",
                         "careers",
                         "faculties",
                         "universities"
                       ]
+                    },
+                    "byFaculty": {
+                      "description": "Una fila por facultad, ordenada por publicados. Ignora `facultyId`",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FacultyStats"
+                      }
                     }
                   },
                   "required": [
                     "resources",
                     "coverage",
-                    "counts"
+                    "counts",
+                    "byFaculty"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación fallida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
                   ]
                 }
               }

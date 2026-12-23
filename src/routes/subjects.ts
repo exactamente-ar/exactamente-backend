@@ -48,13 +48,22 @@ app.get(
     const { careerId, facultyId, year, quadmester, search, page, limit } = c.req.valid('query');
     const { offset, limit: safeLimit, page: safePage } = getPaginationParams(page, limit);
 
-    // Si hay careerId, obtener los IDs de materias de esa carrera primero
+    // Si hay careerId, obtener los IDs de materias de esa carrera primero.
+    // El año y el cuatrimestre se filtran acá, contra el plan de la carrera: una
+    // materia compartida puede cursarse en otro momento en cada una.
+    // La igualdad es exacta: filtrar por 1 o 2 deja afuera las materias sin cuatrimestre fijo.
     let careerSubjectIds: string[] | undefined;
     if (careerId) {
       const rows = await db
         .select({ subjectId: careerSubjects.subjectId })
         .from(careerSubjects)
-        .where(eq(careerSubjects.careerId, careerId));
+        .where(
+          and(
+            eq(careerSubjects.careerId, careerId),
+            year ? eq(careerSubjects.year, year) : undefined,
+            quadmester ? eq(careerSubjects.quadmester, quadmester) : undefined,
+          ),
+        );
       careerSubjectIds = rows.map((r) => r.subjectId);
       if (careerSubjectIds.length === 0) {
         return c.json(buildPaginatedResponse([], 0, safePage, safeLimit));
@@ -63,9 +72,8 @@ app.get(
 
     const conditions = [];
     if (facultyId) conditions.push(eq(subjects.facultyId, facultyId));
-    if (year) conditions.push(eq(subjects.year, year));
-    // Igualdad exacta: filtrar por 1 o 2 deja afuera las materias sin cuatrimestre fijo.
-    if (quadmester) conditions.push(eq(subjects.quadmester, quadmester));
+    if (!careerId && year) conditions.push(eq(subjects.year, year));
+    if (!careerId && quadmester) conditions.push(eq(subjects.quadmester, quadmester));
     if (search) {
       const normalized = search
         .normalize('NFD')
