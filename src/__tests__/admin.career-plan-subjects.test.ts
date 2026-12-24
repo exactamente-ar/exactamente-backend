@@ -154,7 +154,7 @@ describe('PUT /admin/career-plans/:id/subjects', () => {
         ],
       },
     ],
-    ['year 0', { items: [{ subjectId: 'sub-1', year: 0, quadmester: 1 }] }],
+    ['year -1', { items: [{ subjectId: 'sub-1', year: -1, quadmester: 1 }] }],
     ['year 7', { items: [{ subjectId: 'sub-1', year: 7, quadmester: 1 }] }],
     ['quadmester 3', { items: [{ subjectId: 'sub-1', year: 1, quadmester: 3 }] }],
     ['sin quadmester', { items: [{ subjectId: 'sub-1', year: 1 }] }],

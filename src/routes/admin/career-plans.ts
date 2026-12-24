@@ -151,7 +151,7 @@ const assignSubjectsSchema = z.object({
     .array(
       z.object({
         subjectId: z.string().min(1),
-        year: z.number().int().min(1).max(6),
+        year: z.number().int().min(0).max(6),
         // `null` = sin cuatrimestre fijo en este plan. Requerido, como en materias.
         quadmester: z.number().int().min(1).max(2).nullable(),
       }),
@@ -168,7 +168,7 @@ app.put(
   describeRoute({
     tags: ['Admin'],
     summary: 'Asignar materias a un plan',
-    description: `Crea o actualiza (\`year\`, \`quadmester\`) hasta ${MAX_PLAN_ITEMS} materias del plan en una sola operación atómica. No saca las que no vienen en \`items\`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: \`GET /admin/career-plans/{id}/subjects\` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.`,
+    description: `Crea o actualiza (\`year\`, \`quadmester\`) hasta ${MAX_PLAN_ITEMS} materias del plan en una sola operación atómica. No saca las que no vienen en \`items\`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). El año 0 (ingreso) va solo, y siempre, en materias de ingreso, sin cuatrimestre. Ojo: \`GET /admin/career-plans/{id}/subjects\` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.`,
     security: bearerAuth,
     responses: {
       200: json(CareerPlanSubjectsUpsertSchema, 'Materias asignadas'),
@@ -189,7 +189,7 @@ app.put(
 
     const subjectIds = items.map((i) => i.subjectId);
     const found = await db
-      .select({ id: subjects.id, facultyId: subjects.facultyId })
+      .select({ id: subjects.id, facultyId: subjects.facultyId, year: subjects.year })
       .from(subjects)
       .where(inArray(subjects.id, subjectIds));
     const facultyOf = new Map(found.map((s) => [s.id, s.facultyId]));
@@ -197,6 +197,21 @@ app.put(
     if (invalid.length > 0) {
       return c.json(
         { error: `Materias inexistentes o de otra facultad: ${invalid.join(', ')}` },
+        400,
+      );
+    }
+
+    // Ingreso is `year` 0 on the subject and on every plan, never on just one side.
+    const yearOf = new Map(found.map((s) => [s.id, s.year]));
+    const mismatched = items.filter(
+      (i) =>
+        (i.year === 0) !== (yearOf.get(i.subjectId) === 0) ||
+        (i.year === 0 && i.quadmester !== null),
+    );
+    if (mismatched.length > 0) {
+      const ids = mismatched.map((i) => i.subjectId).join(', ');
+      return c.json(
+        { error: `Ingreso es año 0 sin cuatrimestre, solo en materias de ingreso: ${ids}` },
         400,
       );
     }

@@ -4,7 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { subjects, resources, subjectPrerequisites } from '@/db/schema';
+import { subjects, resources, subjectPrerequisites, careerSubjects } from '@/db/schema';
 import { verifyToken } from '@/middleware/auth';
 import { requireRole } from '@/middleware/requireRole';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
@@ -75,6 +75,9 @@ app.get(
   },
 );
 
+// `year` 0 = ingreso: it never has a quadmester.
+const INGRESO_QUADMESTER_ERROR = 'Una materia de ingreso no tiene cuatrimestre';
+
 // POST / — crear
 const createSchema = z.object({
   facultyId: z.string().min(1),
@@ -82,7 +85,7 @@ const createSchema = z.object({
   description: z.string().default(''),
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
-  year: z.number().int().positive(),
+  year: z.number().int().min(0),
   // Requerido pero nullable: `null` = sin cuatrimestre fijo (talleres, prácticas).
   // Omitirlo sigue siendo un 400, como antes.
   quadmester: z.number().int().min(1).max(2).nullable(),
@@ -100,6 +103,9 @@ app.post(
   zValidator('json', createSchema),
   async (c) => {
     const data = c.req.valid('json');
+    if (data.year === 0 && data.quadmester !== null) {
+      return c.json({ error: INGRESO_QUADMESTER_ERROR }, 400);
+    }
     const id = crypto.randomUUID();
     const slug = slugify(data.title);
     const now = new Date();
@@ -147,7 +153,7 @@ const updateSchema = z.object({
   description: z.string().optional(),
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
-  year: z.number().int().positive().optional(),
+  year: z.number().int().min(0).optional(),
   // `null` borra el cuatrimestre; omitirlo no lo toca.
   quadmester: z.number().int().min(1).max(2).nullable().optional(),
 });
@@ -157,6 +163,8 @@ app.patch(
   describeRoute({
     tags: ['Admin'],
     summary: 'Actualizar materia',
+    description:
+      'Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre.',
     security: bearerAuth,
     responses: { 200: json(SubjectSchema, 'Materia actualizada'), ...errors(400, 401, 403, 404) },
   }),
@@ -176,7 +184,35 @@ app.patch(
     if (data.year !== undefined) updates.year = data.year;
     if (data.quadmester !== undefined) updates.quadmester = data.quadmester;
 
-    const [subject] = await db.update(subjects).set(updates).where(eq(subjects.id, id)).returning();
+    // Set when the change enters or leaves ingreso, which every plan has to follow.
+    let planUpdates: { year: number; quadmester?: null } | undefined;
+    if (data.year !== undefined || typeof data.quadmester === 'number') {
+      const current = await db.query.subjects.findFirst({
+        where: eq(subjects.id, id),
+        columns: { year: true },
+      });
+      if (!current) return c.json({ error: 'Materia no encontrada' }, 404);
+
+      const year = data.year ?? current.year;
+      if (year === 0) {
+        if (typeof data.quadmester === 'number') {
+          return c.json({ error: INGRESO_QUADMESTER_ERROR }, 400);
+        }
+        updates.quadmester = null;
+      }
+      if ((year === 0) !== (current.year === 0)) {
+        planUpdates = year === 0 ? { year, quadmester: null } : { year };
+      }
+    }
+
+    const save = (tx: Pick<typeof db, 'update'>) =>
+      tx.update(subjects).set(updates).where(eq(subjects.id, id)).returning();
+    const [subject] = planUpdates
+      ? await db.transaction(async (tx) => {
+          await tx.update(careerSubjects).set(planUpdates).where(eq(careerSubjects.subjectId, id));
+          return save(tx);
+        })
+      : await save(db);
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
     return c.json(subject);
   },

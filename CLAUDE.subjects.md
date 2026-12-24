@@ -28,7 +28,7 @@ materia.
 
 ## Rangos
 
-`year` va de 1 a 5 y `quadmester` es 1, 2 o `null` — lo impone el validator de
+`year` va de 0 a 5 (0 = ingreso) y `quadmester` es 1, 2 o `null` — lo impone el validator de
 entrada. `null` es "sin cuatrimestre fijo" (talleres, prácticas profesionales):
 el campo sigue siendo requerido al crear, pero acepta `null`, y en las
 respuestas viene siempre, a lo sumo en `null`. Ojo: las columnas son `smallint`
@@ -39,6 +39,16 @@ Por eso el contrato declara un rango y no una unión literal.
   cuatrimestre fijo.
 - En los listados, las de `quadmester: null` van al final de su año
   (`NULLS LAST` explícito).
+
+## Ingreso
+
+`year: 0` es ingreso. Invariantes:
+
+- Nunca tiene cuatrimestre (`quadmester: null`), ni en la materia ni en el plan.
+- Si la materia es de ingreso, lo es en **todos** sus planes, y al revés. El
+  `PUT` de materias del plan lo exige y el `PATCH` de la materia arrastra los
+  planes cuando entra o sale de 0.
+- Cada carrera define su ingreso eligiendo materias en `career_subjects`.
 
 ## Asignación a planes y correlativas (admin)
 
