@@ -12,6 +12,7 @@ import { storage } from '@/services/storage';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { buildResourceTitle } from '@/routes/resources';
 import { uploadResourceSchema } from '@/validators/resource.validators';
+import { INGRESO_FINAL_ERROR, isIngresoFinal } from '@/utils/ingreso';
 import type { AppContext } from '@/types';
 import {
   PaginatedAdminResourceSchema,
@@ -187,6 +188,9 @@ app.post(
       where: eq(subjects.id, parsed.data.subjectId),
     });
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
+    if (isIngresoFinal(subject, parsed.data.type)) {
+      return c.json({ error: INGRESO_FINAL_ERROR }, 400);
+    }
 
     const resourceId = crypto.randomUUID();
     const now = new Date();
@@ -578,6 +582,7 @@ app.patch(
     });
 
     const newType = body.type ?? resource.type;
+    if (isIngresoFinal(subject, newType)) return c.json({ error: INGRESO_FINAL_ERROR }, 400);
     const newSubtype = 'subtype' in body ? (body.subtype ?? null) : resource.subtype;
     const newExamYear = 'examYear' in body ? (body.examYear ?? null) : resource.examYear;
     const newExamMonth = 'examMonth' in body ? (body.examMonth ?? null) : resource.examMonth;

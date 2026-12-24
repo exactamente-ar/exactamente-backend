@@ -15,6 +15,7 @@ type Write = { table: unknown; values: Record<string, unknown> };
 let current: { id: string; year: number } | undefined;
 let inserted: Record<string, unknown> | Record<string, unknown>[] | undefined;
 let writes: Write[];
+let finals: number;
 let subjectsWhere: SQL | undefined;
 let planWhere: SQL | undefined;
 let knownSubjects: { id: string; facultyId: string; year: number }[];
@@ -66,7 +67,7 @@ mock.module('@/db', () => ({
             return Promise.resolve([{ subjectId: 'sub-1' }]);
           }
           if ('facultyId' in fields) return Promise.resolve(knownSubjects);
-          return Promise.resolve([{ count: 0 }]);
+          return Promise.resolve([{ count: finals }]);
         },
       }),
     })),
@@ -111,6 +112,7 @@ beforeEach(() => {
   current = { id: 'sub-1', year: 1 };
   inserted = undefined;
   writes = [];
+  finals = 0;
   subjectsWhere = undefined;
   planWhere = undefined;
   knownSubjects = [{ id: 'sub-1', facultyId: 'fac-1', year: 1 }];
@@ -152,6 +154,12 @@ describe('updating a subject', () => {
   it('leaves plans alone when the change does not involve ingreso', async () => {
     expect((await patch({ year: 2 })).status).toBe(200);
     expect(writes.map((w) => w.table)).toEqual([subjects]);
+  });
+
+  it('refuses to turn a subject with finals into ingreso', async () => {
+    finals = 1;
+    expect((await patch({ year: 0 })).status).toBe(409);
+    expect(writes).toEqual([]);
   });
 
   it('rejects a quadmester on an ingreso subject', async () => {

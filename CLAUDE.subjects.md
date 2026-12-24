@@ -48,6 +48,8 @@ Por eso el contrato declara un rango y no una unión literal.
 - Si la materia es de ingreso, lo es en **todos** sus planes, y al revés. El
   `PUT` de materias del plan lo exige y el `PATCH` de la materia arrastra los
   planes cuando entra o sale de 0.
+- No tiene finales: subir o editar un recurso a `final` da `400`, y pasar a
+  ingreso una materia con finales sin rechazar da `409`.
 - Cada carrera define su ingreso eligiendo materias en `career_subjects`.
 
 ## Asignación a planes y correlativas (admin)
