@@ -30,7 +30,7 @@ export const SubjectSchema = z
     // `quadmester` es `null` en materias sin cuatrimestre fijo (talleres,
     // prácticas profesionales). Sigue siendo requerido: viene siempre, a lo
     // sumo en `null`.
-    year: z.number().int().min(1).max(5).describe('Año de cursada en el plan'),
+    year: z.number().int().min(0).max(5).describe('Año de cursada en el plan; 0 = ingreso'),
     quadmester: QuadmesterSchema,
     createdAt: IsoDateTime,
     updatedAt: IsoDateTime,
@@ -106,7 +106,7 @@ export const CareerPlanSubjectSchema = z
     description: z.string(),
     urlMoodle: z.string().nullable(),
     urlPrograma: z.string().nullable(),
-    year: z.number().int().min(1).max(5),
+    year: z.number().int().min(0).max(5).describe('0 = ingreso'),
     quadmester: QuadmesterSchema,
     createdAt: IsoDateTime,
     resourceCount: z.number().int().describe('Recursos en estado published'),

@@ -60,7 +60,7 @@ app.get(
         .where(
           and(
             eq(careerSubjects.careerId, careerId),
-            year ? eq(careerSubjects.year, year) : undefined,
+            year !== undefined ? eq(careerSubjects.year, year) : undefined,
             quadmester ? eq(careerSubjects.quadmester, quadmester) : undefined,
           ),
         );
@@ -72,7 +72,7 @@ app.get(
 
     const conditions = [];
     if (facultyId) conditions.push(eq(subjects.facultyId, facultyId));
-    if (!careerId && year) conditions.push(eq(subjects.year, year));
+    if (!careerId && year !== undefined) conditions.push(eq(subjects.year, year));
     if (!careerId && quadmester) conditions.push(eq(subjects.quadmester, quadmester));
     if (search) {
       const normalized = search
