@@ -151,7 +151,7 @@ const assignSubjectsSchema = z.object({
     .array(
       z.object({
         subjectId: z.string().min(1),
-        year: z.number().int().min(1).max(6),
+        year: z.number().int().min(0).max(6),
         // `null` = sin cuatrimestre fijo en este plan. Requerido, como en materias.
         quadmester: z.number().int().min(1).max(2).nullable(),
       }),
@@ -168,7 +168,7 @@ app.put(
   describeRoute({
     tags: ['Admin'],
     summary: 'Asignar materias a un plan',
-    description: `Crea o actualiza (\`year\`, \`quadmester\`) hasta ${MAX_PLAN_ITEMS} materias del plan en una sola operación atómica. No saca las que no vienen en \`items\`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: \`GET /admin/career-plans/{id}/subjects\` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.`,
+    description: `Crea o actualiza (\`year\`, \`quadmester\`) hasta ${MAX_PLAN_ITEMS} materias del plan en una sola operación atómica. No saca las que no vienen en \`items\`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). El año 0 (ingreso) va solo, y siempre, en materias de ingreso, sin cuatrimestre. Ojo: \`GET /admin/career-plans/{id}/subjects\` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.`,
     security: bearerAuth,
     responses: {
       200: json(CareerPlanSubjectsUpsertSchema, 'Materias asignadas'),
@@ -188,27 +188,41 @@ app.put(
     if (!plan) return c.json({ error: 'Plan no encontrado' }, 404);
 
     const subjectIds = items.map((i) => i.subjectId);
-    const found = await db
-      .select({ id: subjects.id, facultyId: subjects.facultyId })
-      .from(subjects)
-      .where(inArray(subjects.id, subjectIds));
-    const facultyOf = new Map(found.map((s) => [s.id, s.facultyId]));
-    const invalid = subjectIds.filter((sid) => facultyOf.get(sid) !== plan.career.facultyId);
-    if (invalid.length > 0) {
-      return c.json(
-        { error: `Materias inexistentes o de otra facultad: ${invalid.join(', ')}` },
-        400,
-      );
-    }
+    // The share lock keeps the subjects' year from changing between the check
+    // and the upsert.
+    const error = await db.transaction(async (tx) => {
+      const found = await tx
+        .select({ id: subjects.id, facultyId: subjects.facultyId, year: subjects.year })
+        .from(subjects)
+        .where(inArray(subjects.id, subjectIds))
+        .for('share');
+      const facultyOf = new Map(found.map((s) => [s.id, s.facultyId]));
+      const invalid = subjectIds.filter((sid) => facultyOf.get(sid) !== plan.career.facultyId);
+      if (invalid.length > 0) {
+        return `Materias inexistentes o de otra facultad: ${invalid.join(', ')}`;
+      }
 
-    // Un solo INSERT ... ON CONFLICT: es atómico sin necesidad de transacción.
-    await db
-      .insert(careerSubjects)
-      .values(items.map((i) => ({ careerId: plan.careerId, planId: id, ...i })))
-      .onConflictDoUpdate({
-        target: [careerSubjects.careerId, careerSubjects.planId, careerSubjects.subjectId],
-        set: { year: sql`excluded.year`, quadmester: sql`excluded.quadmester` },
-      });
+      // Ingreso is `year` 0 on the subject and on every plan, never on just one side.
+      const yearOf = new Map(found.map((s) => [s.id, s.year]));
+      const mismatched = items.filter(
+        (i) =>
+          (i.year === 0) !== (yearOf.get(i.subjectId) === 0) ||
+          (i.year === 0 && i.quadmester !== null),
+      );
+      if (mismatched.length > 0) {
+        const ids = mismatched.map((i) => i.subjectId).join(', ');
+        return `Ingreso es año 0 sin cuatrimestre, solo en materias de ingreso: ${ids}`;
+      }
+
+      await tx
+        .insert(careerSubjects)
+        .values(items.map((i) => ({ careerId: plan.careerId, planId: id, ...i })))
+        .onConflictDoUpdate({
+          target: [careerSubjects.careerId, careerSubjects.planId, careerSubjects.subjectId],
+          set: { year: sql`excluded.year`, quadmester: sql`excluded.quadmester` },
+        });
+    });
+    if (error) return c.json({ error }, 400);
 
     return c.json({ upserted: items.length });
   },

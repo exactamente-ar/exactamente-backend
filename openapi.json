@@ -363,9 +363,9 @@
             "type": "string"
           },
           "year": {
-            "description": "Año de cursada en el plan",
+            "description": "Año de cursada en el plan; 0 = ingreso",
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 5
           },
           "quadmester": {
@@ -520,9 +520,9 @@
             "type": "string"
           },
           "year": {
-            "description": "Año de cursada en el plan",
+            "description": "Año de cursada en el plan; 0 = ingreso",
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 5
           },
           "quadmester": {
@@ -604,9 +604,9 @@
             "type": "string"
           },
           "year": {
-            "description": "Año de cursada en el plan",
+            "description": "Año de cursada en el plan; 0 = ingreso",
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 5
           },
           "quadmester": {
@@ -684,9 +684,9 @@
             "type": "string"
           },
           "year": {
-            "description": "Año de cursada en el plan",
+            "description": "Año de cursada en el plan; 0 = ingreso",
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 5
           },
           "quadmester": {
@@ -772,8 +772,9 @@
             ]
           },
           "year": {
+            "description": "0 = ingreso",
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 5
           },
           "quadmester": {
@@ -7771,7 +7772,7 @@
           "Admin"
         ],
         "summary": "Asignar materias a un plan",
-        "description": "Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.",
+        "description": "Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). El año 0 (ingreso) va solo, y siempre, en materias de ingreso, sin cuatrimestre. Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.",
         "security": [
           {
             "bearerAuth": []
@@ -8477,9 +8478,9 @@
                       "type": "string"
                     },
                     "year": {
-                      "description": "Año de cursada en el plan",
+                      "description": "Año de cursada en el plan; 0 = ingreso",
                       "type": "integer",
-                      "minimum": 1,
+                      "minimum": 0,
                       "maximum": 5
                     },
                     "quadmester": {
@@ -8625,9 +8626,9 @@
                       "type": "string"
                     },
                     "year": {
-                      "description": "Año de cursada en el plan",
+                      "description": "Año de cursada en el plan; 0 = ingreso",
                       "type": "integer",
-                      "minimum": 1,
+                      "minimum": 0,
                       "maximum": 5
                     },
                     "quadmester": {
@@ -8746,6 +8747,7 @@
           "Admin"
         ],
         "summary": "Actualizar materia",
+        "description": "Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre.",
         "security": [
           {
             "bearerAuth": []
@@ -8781,9 +8783,9 @@
                       "type": "string"
                     },
                     "year": {
-                      "description": "Año de cursada en el plan",
+                      "description": "Año de cursada en el plan; 0 = ingreso",
                       "type": "integer",
-                      "minimum": 1,
+                      "minimum": 0,
                       "maximum": 5
                     },
                     "quadmester": {

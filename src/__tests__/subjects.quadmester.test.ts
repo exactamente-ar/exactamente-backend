@@ -43,8 +43,24 @@ let subject: SubjectRow | undefined;
 let inserted: Record<string, unknown> | undefined;
 let lastSet: Record<string, unknown> | undefined;
 
+const update = mock(() => ({
+  set: (values: Record<string, unknown>) => {
+    lastSet = values;
+    return {
+      where: () => ({
+        returning: async () => (subject ? [{ ...subject, ...values }] : []),
+      }),
+    };
+  },
+}));
+// The PATCH reads the current year under a row lock before writing.
+const select = mock(() => ({
+  from: () => ({ where: () => ({ for: async () => (subject ? [{ year: subject.year }] : []) }) }),
+}));
+
 mock.module('@/db', () => ({
   db: {
+    transaction: mock(async (run: (tx: unknown) => unknown) => run({ select, update })),
     query: {
       // `requireRole` checks the token against the user row (role + tokenVersion).
       users: { findFirst: mock(async () => ({ role: 'admin', tokenVersion: 0 })) },
@@ -83,16 +99,7 @@ mock.module('@/db', () => ({
         return { returning: async () => [values] };
       },
     })),
-    update: mock(() => ({
-      set: (values: Record<string, unknown>) => {
-        lastSet = values;
-        return {
-          where: () => ({
-            returning: async () => (subject ? [{ ...subject, ...values }] : []),
-          }),
-        };
-      },
-    })),
+    update,
   },
 }));
 
