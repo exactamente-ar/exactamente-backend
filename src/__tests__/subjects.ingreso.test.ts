@@ -21,6 +21,7 @@ let planWhere: SQL | undefined;
 let knownSubjects: { id: string; facultyId: string; year: number }[];
 /** Reads, locks and writes in the order they happen, to check what a lock covers. */
 let events: string[];
+let listed: boolean;
 
 const row = (values: Record<string, unknown>) => ({
   id: 'sub-1',
@@ -35,11 +36,21 @@ const row = (values: Record<string, unknown>) => ({
   ...values,
 });
 
+/** Like a drizzle builder, a write only happens once it is awaited. */
+const lazy = <T>(run: () => T) => ({
+  then: (resolve: (value: T) => unknown, reject?: (error: unknown) => unknown) =>
+    Promise.resolve().then(run).then(resolve, reject),
+});
+
 const update = mock((table: unknown) => ({
   set: (values: Record<string, unknown>) => {
-    writes.push({ table, values });
-    events.push('update');
-    return { where: () => ({ returning: async () => [row(values)] }) };
+    const run = <T>(result: T) =>
+      lazy(() => {
+        writes.push({ table, values });
+        events.push('update');
+        return result;
+      });
+    return { where: () => ({ ...run(undefined), returning: () => run([row(values)]) }) };
   },
 }));
 
@@ -92,6 +103,7 @@ mock.module('@/db', () => ({
         findFirst: mock(async () => current),
         findMany: mock(async (args: { where?: SQL }) => {
           subjectsWhere = args.where;
+          listed = true;
           return [];
         }),
       },
@@ -139,6 +151,7 @@ beforeEach(() => {
   subjectsWhere = undefined;
   planWhere = undefined;
   events = [];
+  listed = false;
   knownSubjects = [{ id: 'sub-1', facultyId: 'fac-1', year: 1 }];
 });
 
@@ -248,12 +261,16 @@ describe('GET /subjects?year=0', () => {
   });
 
   it('does not read an empty year as ingreso', async () => {
-    await app.request('/api/v1/subjects?year=');
+    const res = await app.request('/api/v1/subjects?year=');
+    expect(res.status).toBe(200);
+    expect(listed).toBe(true);
     expect(render(subjectsWhere).sql).not.toContain('"subjects"."year"');
   });
 
   it('does not read a blank year as ingreso', async () => {
-    await app.request('/api/v1/subjects?year=%20');
+    const res = await app.request('/api/v1/subjects?year=%20');
+    expect(res.status).toBe(200);
+    expect(listed).toBe(true);
     expect(render(subjectsWhere).sql).not.toContain('"subjects"."year"');
   });
 });
