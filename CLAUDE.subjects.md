@@ -51,6 +51,9 @@ Por eso el contrato declara un rango y no una unión literal.
 - No tiene finales: subir o editar un recurso a `final` da `400`, y pasar a
   ingreso una materia con finales sin rechazar da `409`.
 - Cada carrera define su ingreso eligiendo materias en `career_subjects`.
+- Los dos endpoints que lo garantizan leen la materia con lock dentro de la
+  transacción (`FOR NO KEY UPDATE` el `PATCH`, `FOR SHARE` el `PUT` del plan).
+  Cualquier escritura nueva de `year` tiene que hacer lo mismo.
 
 ## Asignación a planes y correlativas (admin)
 
