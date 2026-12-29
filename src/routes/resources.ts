@@ -11,6 +11,7 @@ import { rateLimit } from '@/middleware/rateLimit';
 import { getPaginationParams, buildPaginatedResponse } from '@/utils/paginate';
 import { safeDownloadFilename } from '@/utils/contentDisposition';
 import { uploadResourceSchema } from '@/validators/resource.validators';
+import { INGRESO_FINAL_ERROR, isIngresoFinal } from '@/utils/ingreso';
 import type { AppContext } from '@/types';
 import { PaginatedResourceSchema, CheckDuplicateResponseSchema, ResourceSchema } from '@/schemas';
 import { json, errors, bearerAuth } from '@/openapi/helpers';
@@ -325,6 +326,9 @@ app.post(
       where: eq(subjects.id, parsed.data.subjectId),
     });
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
+    if (isIngresoFinal(subject, parsed.data.type)) {
+      return c.json({ error: INGRESO_FINAL_ERROR }, 400);
+    }
 
     const resourceId = crypto.randomUUID();
     const key = `pending/${resourceId}.pdf`;

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { describeRoute } from 'hono-openapi';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { subjects, resources, subjectPrerequisites, careerSubjects } from '@/db/schema';
 import { verifyToken } from '@/middleware/auth';
@@ -164,9 +164,12 @@ app.patch(
     tags: ['Admin'],
     summary: 'Actualizar materia',
     description:
-      'Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre.',
+      'Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre ni finales: con finales cargados, pasarla a 0 da 409.',
     security: bearerAuth,
-    responses: { 200: json(SubjectSchema, 'Materia actualizada'), ...errors(400, 401, 403, 404) },
+    responses: {
+      200: json(SubjectSchema, 'Materia actualizada'),
+      ...errors(400, 401, 403, 404, 409),
+    },
   }),
   ...adminGuard,
   zValidator('json', updateSchema),
@@ -206,6 +209,20 @@ app.patch(
           if (typeof data.quadmester === 'number') return { error: INGRESO_QUADMESTER_ERROR };
           updates.quadmester = null;
         }
+        if (year === 0 && current.year !== 0) {
+          // Rejected ones have no file and can never be published.
+          const [{ count }] = await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(resources)
+            .where(
+              and(
+                eq(resources.subjectId, id),
+                eq(resources.type, 'final'),
+                ne(resources.status, 'rejected'),
+              ),
+            );
+          if (count > 0) return { conflict: 'No se puede pasar a ingreso una materia con finales' };
+        }
         // Entering or leaving ingreso is a change every plan has to follow.
         if ((year === 0) !== (current.year === 0)) {
           await tx
@@ -217,6 +234,7 @@ app.patch(
         return { saved };
       });
       if (result.error) return c.json({ error: result.error }, 400);
+      if (result.conflict) return c.json({ error: result.conflict }, 409);
       subject = result.saved;
     }
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);

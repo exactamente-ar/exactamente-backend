@@ -8747,7 +8747,7 @@
           "Admin"
         ],
         "summary": "Actualizar materia",
-        "description": "Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre.",
+        "description": "Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre ni finales: con finales cargados, pasarla a 0 da 409.",
         "security": [
           {
             "bearerAuth": []
@@ -8888,6 +8888,25 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado",
             "content": {
               "application/json": {
                 "schema": {
