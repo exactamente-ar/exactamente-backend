@@ -85,7 +85,7 @@ const createSchema = z.object({
   description: z.string().default(''),
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
-  year: z.number().int().min(0),
+  year: z.number().int().min(0).max(5),
   // Requerido pero nullable: `null` = sin cuatrimestre fijo (talleres, prácticas).
   // Omitirlo sigue siendo un 400, como antes.
   quadmester: z.number().int().min(1).max(2).nullable(),
@@ -153,7 +153,7 @@ const updateSchema = z.object({
   description: z.string().optional(),
   urlMoodle: z.string().url().optional().or(z.literal('')),
   urlPrograma: z.string().url().optional().or(z.literal('')),
-  year: z.number().int().min(0).optional(),
+  year: z.number().int().min(0).max(5).optional(),
   // `null` borra el cuatrimestre; omitirlo no lo toca.
   quadmester: z.number().int().min(1).max(2).nullable().optional(),
 });
@@ -184,35 +184,41 @@ app.patch(
     if (data.year !== undefined) updates.year = data.year;
     if (data.quadmester !== undefined) updates.quadmester = data.quadmester;
 
-    // Set when the change enters or leaves ingreso, which every plan has to follow.
-    let planUpdates: { year: number; quadmester?: null } | undefined;
-    if (data.year !== undefined || typeof data.quadmester === 'number') {
-      const current = await db.query.subjects.findFirst({
-        where: eq(subjects.id, id),
-        columns: { year: true },
-      });
-      if (!current) return c.json({ error: 'Materia no encontrada' }, 404);
-
-      const year = data.year ?? current.year;
-      if (year === 0) {
-        if (typeof data.quadmester === 'number') {
-          return c.json({ error: INGRESO_QUADMESTER_ERROR }, 400);
-        }
-        updates.quadmester = null;
-      }
-      if ((year === 0) !== (current.year === 0)) {
-        planUpdates = year === 0 ? { year, quadmester: null } : { year };
-      }
-    }
-
     const save = (tx: Pick<typeof db, 'update'>) =>
       tx.update(subjects).set(updates).where(eq(subjects.id, id)).returning();
-    const [subject] = planUpdates
-      ? await db.transaction(async (tx) => {
-          await tx.update(careerSubjects).set(planUpdates).where(eq(careerSubjects.subjectId, id));
-          return save(tx);
-        })
-      : await save(db);
+
+    let subject: Awaited<ReturnType<typeof save>>[number] | undefined;
+    if (data.year === undefined && typeof data.quadmester !== 'number') {
+      [subject] = await save(db);
+    } else {
+      // What has to change depends on the current year, so the row stays locked
+      // from the read until the writes commit.
+      const result = await db.transaction(async (tx) => {
+        const [current] = await tx
+          .select({ year: subjects.year })
+          .from(subjects)
+          .where(eq(subjects.id, id))
+          .for('no key update');
+        if (!current) return {};
+
+        const year = data.year ?? current.year;
+        if (year === 0) {
+          if (typeof data.quadmester === 'number') return { error: INGRESO_QUADMESTER_ERROR };
+          updates.quadmester = null;
+        }
+        // Entering or leaving ingreso is a change every plan has to follow.
+        if ((year === 0) !== (current.year === 0)) {
+          await tx
+            .update(careerSubjects)
+            .set(year === 0 ? { year, quadmester: null } : { year })
+            .where(eq(careerSubjects.subjectId, id));
+        }
+        const [saved] = await save(tx);
+        return { saved };
+      });
+      if (result.error) return c.json({ error: result.error }, 400);
+      subject = result.saved;
+    }
     if (!subject) return c.json({ error: 'Materia no encontrada' }, 404);
     return c.json(subject);
   },

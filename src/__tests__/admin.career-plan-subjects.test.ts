@@ -17,6 +17,17 @@ let upsert: { values: Record<string, unknown>[]; config: Record<string, unknown>
 let assigned: boolean;
 let deleted: boolean;
 
+const select = mock(() => ({
+  from: () => ({ where: () => ({ for: async () => knownSubjects }) }),
+}));
+const insert = mock(() => ({
+  values: (values: Record<string, unknown>[]) => ({
+    onConflictDoUpdate: async (config: Record<string, unknown>) => {
+      upsert = { values, config };
+    },
+  }),
+}));
+
 mock.module('@/db', () => ({
   db: {
     query: {
@@ -24,16 +35,7 @@ mock.module('@/db', () => ({
       users: { findFirst: mock(async () => ({ role: 'admin', tokenVersion: 0 })) },
       careerPlans: { findFirst: mock(async () => plan) },
     },
-    select: mock(() => ({
-      from: () => ({ where: async () => knownSubjects }),
-    })),
-    insert: mock(() => ({
-      values: (values: Record<string, unknown>[]) => ({
-        onConflictDoUpdate: async (config: Record<string, unknown>) => {
-          upsert = { values, config };
-        },
-      }),
-    })),
+    transaction: mock(async (run: (tx: unknown) => unknown) => run({ select, insert })),
     delete: mock(() => ({
       where: () => ({
         returning: async () => {

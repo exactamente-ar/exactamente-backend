@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const subjectFiltersSchema = z.object({
   careerId: z.string().optional(),
   facultyId: z.string().optional(),
-  // 0 = ingreso. An empty `?year=` would coerce to 0, so it is read as absent.
+  // 0 = ingreso. A blank `?year=` would coerce to 0, so it is read as absent.
   year: z.preprocess(
-    (v) => (v === '' ? undefined : v),
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.coerce.number().int().min(0).max(5).optional(),
   ),
   quadmester: z.coerce.number().int().min(1).max(2).optional(),

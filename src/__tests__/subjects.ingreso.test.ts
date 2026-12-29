@@ -18,6 +18,8 @@ let writes: Write[];
 let subjectsWhere: SQL | undefined;
 let planWhere: SQL | undefined;
 let knownSubjects: { id: string; facultyId: string; year: number }[];
+/** Reads, locks and writes in the order they happen, to check what a lock covers. */
+let events: string[];
 
 const row = (values: Record<string, unknown>) => ({
   id: 'sub-1',
@@ -35,7 +37,42 @@ const row = (values: Record<string, unknown>) => ({
 const update = mock((table: unknown) => ({
   set: (values: Record<string, unknown>) => {
     writes.push({ table, values });
+    events.push('update');
     return { where: () => ({ returning: async () => [row(values)] }) };
+  },
+}));
+
+/** A query that can be awaited as is, or after taking a row lock with `.for()`. */
+const lockable = <T>(rows: T[]) =>
+  Object.assign(Promise.resolve(rows), {
+    for: (strength: string) => {
+      events.push(`lock:${strength}`);
+      return Promise.resolve(rows);
+    },
+  });
+
+const select = mock((fields: Record<string, unknown>) => ({
+  from: () => ({
+    where: (where: SQL) => {
+      if ('subjectId' in fields) {
+        planWhere = where;
+        return lockable([{ subjectId: 'sub-1' }]);
+      }
+      if ('facultyId' in fields) return lockable(knownSubjects);
+      if ('year' in fields) return lockable(current ? [{ year: current.year }] : []);
+      return lockable([{ count: 0 }]);
+    },
+  }),
+}));
+
+const insert = mock(() => ({
+  values: (values: Record<string, unknown> | Record<string, unknown>[]) => {
+    inserted = values;
+    events.push('insert');
+    return {
+      returning: async () => [row(values as Record<string, unknown>)],
+      onConflictDoUpdate: async () => {},
+    };
   },
 }));
 
@@ -58,29 +95,15 @@ mock.module('@/db', () => ({
         }),
       },
     },
-    select: mock((fields: Record<string, unknown>) => ({
-      from: () => ({
-        where: (where: SQL) => {
-          if ('subjectId' in fields) {
-            planWhere = where;
-            return Promise.resolve([{ subjectId: 'sub-1' }]);
-          }
-          if ('facultyId' in fields) return Promise.resolve(knownSubjects);
-          return Promise.resolve([{ count: 0 }]);
-        },
-      }),
-    })),
-    insert: mock(() => ({
-      values: (values: Record<string, unknown> | Record<string, unknown>[]) => {
-        inserted = values;
-        return {
-          returning: async () => [row(values as Record<string, unknown>)],
-          onConflictDoUpdate: async () => {},
-        };
-      },
-    })),
+    select,
+    insert,
     update,
-    transaction: mock(async (run: (tx: unknown) => unknown) => run({ update })),
+    transaction: mock(async (run: (tx: unknown) => unknown) => {
+      events.push('begin');
+      const result = await run({ select, insert, update });
+      events.push('commit');
+      return result;
+    }),
   },
 }));
 
@@ -113,6 +136,7 @@ beforeEach(() => {
   writes = [];
   subjectsWhere = undefined;
   planWhere = undefined;
+  events = [];
   knownSubjects = [{ id: 'sub-1', facultyId: 'fac-1', year: 1 }];
 });
 
@@ -160,6 +184,18 @@ describe('updating a subject', () => {
     expect(writes).toEqual([]);
   });
 
+  it('holds the subject locked while it decides and writes', async () => {
+    await patch({ year: 0 });
+    expect(events).toEqual(['begin', 'lock:no key update', 'update', 'update', 'commit']);
+  });
+
+  it.each([6, 7])('rejects year %i', async (year) => {
+    expect((await patch({ year })).status).toBe(400);
+    expect((await create(year, 1)).status).toBe(400);
+    expect(writes).toEqual([]);
+    expect(inserted).toBeUndefined();
+  });
+
   it('returns 404 for an unknown subject', async () => {
     current = undefined;
     expect((await patch({ year: 0 })).status).toBe(404);
@@ -171,6 +207,12 @@ describe('assigning subjects to a plan', () => {
   it('accepts an ingreso subject as year 0', async () => {
     knownSubjects = [{ id: 'sub-1', facultyId: 'fac-1', year: 0 }];
     expect((await assign(0, null)).status).toBe(200);
+  });
+
+  it('holds the subjects locked from the check to the upsert', async () => {
+    knownSubjects = [{ id: 'sub-1', facultyId: 'fac-1', year: 0 }];
+    await assign(0, null);
+    expect(events).toEqual(['begin', 'lock:share', 'insert', 'commit']);
   });
 
   it.each([
@@ -199,6 +241,11 @@ describe('GET /subjects?year=0', () => {
 
   it('does not read an empty year as ingreso', async () => {
     await app.request('/api/v1/subjects?year=');
+    expect(render(subjectsWhere).sql).not.toContain('"subjects"."year"');
+  });
+
+  it('does not read a blank year as ingreso', async () => {
+    await app.request('/api/v1/subjects?year=%20');
     expect(render(subjectsWhere).sql).not.toContain('"subjects"."year"');
   });
 });
