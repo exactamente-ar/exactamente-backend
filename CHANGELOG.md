@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.8.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.7.0...v1.8.0) (2026-12-29)
+
+
+### Features
+
+* **resources:** reject finals on ingreso subjects ([1b7a437](https://github.com/exactamente-ar/exactamente-backend/commit/1b7a437b49d651e477451023c4d89b0c3d788696))
+* **resources:** reject finals on ingreso subjects ([92690e8](https://github.com/exactamente-ar/exactamente-backend/commit/92690e8887ff4687fe92d69fc3d7cbbf65094675))
+* **subjects:** support ingreso subjects as year 0 ([115868a](https://github.com/exactamente-ar/exactamente-backend/commit/115868ac15ee610c6980787fd13594bfa8e6aee9))
+* **subjects:** support ingreso subjects as year 0 ([7ce1155](https://github.com/exactamente-ar/exactamente-backend/commit/7ce115582d514f03906045b587128ed845e706af))
+
+
+### Bug Fixes
+
+* **subjects:** lock ingreso year checks and bound year input ([88e3ea9](https://github.com/exactamente-ar/exactamente-backend/commit/88e3ea9eb23c3d26b3d9df9a098002b3bcc92b5c))
+
 ## [1.7.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.6.0...v1.7.0) (2026-12-22)
 
 
