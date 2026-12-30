@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.8.0...v1.9.0) (2026-12-30)
+
+
+### Features
+
+* **db:** add roadmap plan tables ([bad68b6](https://github.com/exactamente-ar/exactamente-backend/commit/bad68b605f570ede59b676eacaf3412c24e807d6))
+* **db:** add roadmap plan tables ([ee15e08](https://github.com/exactamente-ar/exactamente-backend/commit/ee15e08a4699213b8f745aaf7dea4faf0103fa80))
+* **roadmap:** add plan file format and validator ([3c8dc96](https://github.com/exactamente-ar/exactamente-backend/commit/3c8dc9698e7593f5870469cd9c68983c0c66320a))
+* **roadmap:** add plan file format and validator ([9e934f6](https://github.com/exactamente-ar/exactamente-backend/commit/9e934f6b5e98eadc06af2cc227069b0e02b0214a))
+
 ## [1.8.0](https://github.com/exactamente-ar/exactamente-backend/compare/v1.7.0...v1.8.0) (2026-12-29)
 
 
