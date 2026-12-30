@@ -176,6 +176,26 @@ describe('validatePlanDirectory', () => {
   });
 });
 
+describe('validatePlanDirectory: un archivo por plan', () => {
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'plans-'));
+    await writeFile(join(dir, 'a.json'), JSON.stringify(planFile()));
+    await writeFile(join(dir, 'b.json'), JSON.stringify(planFile()));
+  });
+
+  afterAll(() => rm(dir, { recursive: true, force: true }));
+
+  // Importar el segundo pisaría los datos del primero.
+  test('rechaza dos archivos con el mismo planId', async () => {
+    const failures = await validatePlanDirectory(dir);
+    expect(failures).toEqual([
+      { file: 'b.json', errors: ['planId duplicado plan-sistemas-2023: ya está en a.json'] },
+    ]);
+  });
+});
+
 // Este es el gate de CI: `bun test` corre en cada PR.
 describe('data/plans', () => {
   test('todos los Archivos de plan versionados son válidos', async () => {

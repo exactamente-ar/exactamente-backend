@@ -103,7 +103,7 @@ export async function validatePlanDirectory(
   const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort();
 
   const results = await Promise.all(
-    files.map(async (file) => {
+    files.map(async (file): Promise<{ file: string; errors: string[]; planId?: string }> => {
       const content = await readFile(join(dir, file), 'utf8');
       let json: unknown;
       try {
@@ -112,9 +112,22 @@ export async function validatePlanDirectory(
         return { file, errors: [`JSON inválido: ${(error as Error).message}`] };
       }
       const result = validatePlanFile(json);
-      return { file, errors: result.ok ? [] : result.errors };
+      return result.ok
+        ? { file, errors: [], planId: result.plan.planId }
+        : { file, errors: result.errors };
     }),
   );
 
-  return results.filter((result) => result.errors.length > 0);
+  // Dos archivos del mismo plan se pisarían al importar.
+  const fileByPlanId = new Map<string, string>();
+  for (const { file, errors, planId } of results) {
+    if (!planId) continue;
+    const other = fileByPlanId.get(planId);
+    if (other) errors.push(`planId duplicado ${planId}: ya está en ${other}`);
+    else fileByPlanId.set(planId, file);
+  }
+
+  return results
+    .filter((result) => result.errors.length > 0)
+    .map(({ file, errors }) => ({ file, errors }));
 }

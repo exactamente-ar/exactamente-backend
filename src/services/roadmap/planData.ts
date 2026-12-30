@@ -76,7 +76,19 @@ const prerequisiteKey = (p: Prerequisite) =>
 const ruleKey = (r: PlanBlockRule) =>
   r.type === 'finales_previos' ? r.type : `${r.type}:${r.subjectId}`;
 
-const ruleValue = (r: PlanBlockRule) => (r.type === 'finales_previos' ? r.offset : r.pct);
+type ModifiedRule = PlanBlockRule & ({ previousOffset: number } | { previousPct: number });
+
+/** La regla con su valor anterior, o nada si no cambió. */
+function ruleChange(previous: PlanBlockRule | undefined, next: PlanBlockRule): ModifiedRule[] {
+  if (next.type === 'finales_previos') {
+    return previous?.type === next.type && previous.offset !== next.offset
+      ? [{ ...next, previousOffset: previous.offset }]
+      : [];
+  }
+  return previous?.type === next.type && previous.pct !== next.pct
+    ? [{ ...next, previousPct: previous.pct }]
+    : [];
+}
 
 const asPrerequisite = ({ subjectId, requiredSubjectId, appliesTo, kind }: Prerequisite) => ({
   subjectId,
@@ -111,10 +123,7 @@ export function diffPlanData(
     },
     blockRules: {
       added: next.settings.blockRules.filter((r) => !rulesBefore.has(ruleKey(r))),
-      modified: next.settings.blockRules.filter((r) => {
-        const previous = rulesBefore.get(ruleKey(r));
-        return previous !== undefined && ruleValue(previous) !== ruleValue(r);
-      }),
+      modified: next.settings.blockRules.flatMap((r) => ruleChange(rulesBefore.get(ruleKey(r)), r)),
       removed: [...rulesBefore.values()].filter((r) => !rulesAfter.has(ruleKey(r))),
     },
     settings: {

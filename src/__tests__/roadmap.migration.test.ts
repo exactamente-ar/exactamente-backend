@@ -22,10 +22,11 @@ describe(`migración ${TAG}`, () => {
   });
 
   // drizzle solo aplica lo que tenga `when` posterior a lo último aplicado.
-  test('está al final del journal, con `when` creciente', () => {
-    const [previous, last] = journal.entries.slice(-2);
-    expect(last.tag).toBe(TAG);
-    expect(last.idx).toBe(previous.idx + 1);
-    expect(last.when).toBeGreaterThan(previous.when);
+  test('está en el journal, con `when` posterior a la anterior', () => {
+    const index = journal.entries.findIndex((entry) => entry.tag === TAG);
+    const [previous, entry] = journal.entries.slice(index - 1, index + 1);
+    expect(entry.tag).toBe(TAG);
+    expect(entry.idx).toBe(previous.idx + 1);
+    expect(entry.when).toBeGreaterThan(previous.when);
   });
 });

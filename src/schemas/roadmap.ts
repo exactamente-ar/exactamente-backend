@@ -7,16 +7,22 @@ const prerequisite = z.object({
   kind: z.enum(['cursada', 'final']),
 });
 
+const finalesPrevios = z.object({ type: z.literal('finales_previos'), offset: z.number().int() });
+
+const porcentajeCursadas = z.object({
+  type: z.literal('porcentaje_cursadas'),
+  subjectId: z.string(),
+  pct: z.number().int(),
+});
+
 export const PlanBlockRuleSchema = z
-  .union([
-    z.object({ type: z.literal('finales_previos'), offset: z.number().int() }),
-    z.object({
-      type: z.literal('porcentaje_cursadas'),
-      subjectId: z.string(),
-      pct: z.number().int(),
-    }),
-  ])
+  .union([finalesPrevios, porcentajeCursadas])
   .meta({ id: 'PlanBlockRule' });
+
+const modifiedBlockRule = z.union([
+  finalesPrevios.extend({ previousOffset: z.number().int() }),
+  porcentajeCursadas.extend({ previousPct: z.number().int() }),
+]);
 
 const planSettings = z.object({
   completeness: z.enum(['complete', 'partial', 'absent']),
@@ -34,7 +40,7 @@ export const PlanImportResultSchema = z
     }),
     blockRules: z.object({
       added: z.array(PlanBlockRuleSchema),
-      modified: z.array(PlanBlockRuleSchema),
+      modified: z.array(modifiedBlockRule),
       removed: z.array(PlanBlockRuleSchema),
     }),
     settings: z.object({ previous: planSettings.nullable(), next: planSettings }),

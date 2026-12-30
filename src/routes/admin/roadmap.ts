@@ -38,7 +38,9 @@ app.post(
     },
   }),
   ...adminGuard,
-  zValidator('query', importQuerySchema),
+  zValidator('query', importQuerySchema, (result, c) => {
+    if (!result.success) return c.json({ error: 'dryRun tiene que ser true o false' }, 400);
+  }),
   async (c) => {
     let body: unknown;
     try {

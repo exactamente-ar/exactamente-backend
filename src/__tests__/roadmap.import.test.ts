@@ -192,13 +192,29 @@ describe('import de plan: dry-run', () => {
     } as never);
     expect(body.blockRules).toEqual({
       added: [],
-      modified: [{ type: 'porcentaje_cursadas', subjectId: 'sub-c', pct: 60 }],
+      modified: [{ type: 'porcentaje_cursadas', subjectId: 'sub-c', pct: 60, previousPct: 50 }],
       removed: [{ type: 'finales_previos', offset: 10 }],
     } as never);
     expect(body.settings).toEqual({
       previous: { completeness: 'partial', rendirConfirmed: false },
       next: { completeness: 'complete', rendirConfirmed: false },
     } as never);
+  });
+
+  it('muestra el offset anterior de una regla modificada', async () => {
+    currentSettings = [
+      {
+        planId: 'plan-1',
+        completeness: 'complete',
+        rendirConfirmed: false,
+        blockRules: [{ type: 'finales_previos', offset: 10 }],
+      },
+    ];
+    const blockRules = [{ type: 'finales_previos', offset: 5, source: 'pdf p. 3' }];
+    const body = await (await post(planFile({ blockRules }))).json();
+    expect(body).toMatchObject({
+      blockRules: { modified: [{ type: 'finales_previos', offset: 5, previousOffset: 10 }] },
+    });
   });
 
   it('reimportar lo mismo no reporta cambios', async () => {
@@ -288,7 +304,9 @@ describe('import de plan: acceso', () => {
   });
 
   it.each(['', '?dryRun=si'])('exige dryRun explícito (%s)', async (query) => {
-    expect((await post(planFile(), { query })).status).toBe(400);
+    const res = await post(planFile(), { query });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.stringContaining('dryRun') });
     expect(writes).toEqual([]);
   });
 });

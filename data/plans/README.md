@@ -52,7 +52,8 @@ El año y el cuatrimestre **no** van acá: salen de `career_subjects`, que se
 administra en el panel. Un campo de más hace fallar la validación.
 
 El validador rechaza ciclos, referencias inexistentes, y códigos, `subjectId`,
-correlativas (mismas materias y `appliesTo`) o reglas duplicadas.
+correlativas (mismas materias y `appliesTo`) o reglas duplicadas, y dos
+archivos con el mismo `planId`.
 
 ## Importar
 
