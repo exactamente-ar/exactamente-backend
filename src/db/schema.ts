@@ -10,6 +10,7 @@ import {
   primaryKey,
   index,
   unique,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
@@ -188,6 +189,52 @@ export const subjectPrerequisites = pgTable(
     pk: primaryKey({ columns: [t.subjectId, t.requiredId] }),
   }),
 );
+
+// ─── PLAN INTERACTIVO ─────────────────────────────────────────────────────────
+
+// Las escribe solo el import de Archivos de plan. No hay FK a `career_subjects`:
+// la pertenencia materia–plan se valida en la aplicación.
+
+/** Correlativas por plan. No tiene relación con `subject_prerequisites`. */
+export const planPrerequisites = pgTable(
+  'plan_prerequisites',
+  {
+    planId: text('plan_id')
+      .notNull()
+      .references(() => careerPlans.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'cascade' }),
+    requiredSubjectId: text('required_subject_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'cascade' }),
+    appliesTo: varchar('applies_to', { length: 10, enum: ['cursar', 'rendir'] }).notNull(),
+    kind: varchar('kind', { length: 10, enum: ['cursada', 'final'] }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({
+      name: 'plan_prerequisites_pk',
+      columns: [t.planId, t.subjectId, t.requiredSubjectId, t.appliesTo],
+    }),
+  }),
+);
+
+export type PlanBlockRule =
+  | { type: 'finales_previos'; offset: number }
+  | { type: 'porcentaje_cursadas'; subjectId: string; pct: number };
+
+/** Un registro por plan importado. */
+export const planRoadmapSettings = pgTable('plan_roadmap_settings', {
+  planId: text('plan_id')
+    .primaryKey()
+    .references(() => careerPlans.id, { onDelete: 'cascade' }),
+  completeness: varchar('completeness', {
+    length: 10,
+    enum: ['complete', 'partial', 'absent'],
+  }).notNull(),
+  blockRules: jsonb('block_rules').$type<PlanBlockRule[]>().notNull(),
+  rendirConfirmed: boolean('rendir_confirmed').notNull(),
+});
 
 // ─── USUARIOS ─────────────────────────────────────────────────────────────────
 
