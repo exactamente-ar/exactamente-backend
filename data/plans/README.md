@@ -51,5 +51,12 @@ los `.json` de esta carpeta, así que un archivo inválido pone la CI en rojo.
 El año y el cuatrimestre **no** van acá: salen de `career_subjects`, que se
 administra en el panel. Un campo de más hace fallar la validación.
 
-El validador rechaza ciclos, referencias inexistentes y códigos, `subjectId` o
-correlativas duplicados.
+El validador rechaza ciclos, referencias inexistentes, y códigos, `subjectId`,
+correlativas (mismas materias y `appliesTo`) o reglas duplicadas.
+
+## Importar
+
+`POST /api/v1/admin/roadmap/plans/:planId/import?dryRun=true` con el archivo como
+cuerpo y un token de admin. Muestra el diff sin escribir; con `dryRun=false`
+reemplaza los datos del plan. El import además rechaza materias que no estén en
+el plan y correlativas hacia una materia posterior.

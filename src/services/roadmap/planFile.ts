@@ -37,7 +37,8 @@ function consistencyErrors({ subjects, prerequisites, blockRules }: PlanFile): s
 
   for (const { subject, requires, appliesTo, kind } of prerequisites) {
     const row = `${label(subject)} requiere ${label(requires)} (${appliesTo}, ${kind})`;
-    const key = JSON.stringify([subject, requires, appliesTo, kind]);
+    // `kind` no es parte de la clave: `final` ya implica `cursada`.
+    const key = JSON.stringify([subject, requires, appliesTo]);
     if (seen.has(key)) errors.push(`Correlativa duplicada: ${row}`);
     seen.add(key);
 
@@ -51,7 +52,13 @@ function consistencyErrors({ subjects, prerequisites, blockRules }: PlanFile): s
     requirements.set(subject, required.add(requires));
   }
 
+  const rules = new Set<string>();
   for (const rule of blockRules) {
+    const name =
+      rule.type === 'porcentaje_cursadas' ? `${rule.type} ${label(rule.subject)}` : rule.type;
+    if (rules.has(name)) errors.push(`Regla duplicada: ${name}`);
+    rules.add(name);
+
     if (rule.type === 'porcentaje_cursadas' && !names.has(rule.subject)) {
       errors.push(`Referencia inexistente ${rule.subject}: regla porcentaje_cursadas`);
     }

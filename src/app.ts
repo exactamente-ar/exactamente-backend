@@ -16,6 +16,7 @@ import adminCareerPlansRoutes from '@/routes/admin/career-plans';
 import adminSubjectsRoutes from '@/routes/admin/subjects';
 import adminStatsRoutes from '@/routes/admin/stats';
 import adminFacultyLinksRoutes from '@/routes/admin/faculty-links';
+import adminRoadmapRoutes from '@/routes/admin/roadmap';
 import { env } from '@/env';
 import { requestId } from '@/middleware/requestId';
 import { httpLogger } from '@/middleware/httpLogger';
@@ -72,6 +73,7 @@ api.route('/admin/careers', adminCareersRoutes);
 api.route('/admin/career-plans', adminCareerPlansRoutes);
 api.route('/admin/subjects', adminSubjectsRoutes);
 api.route('/admin/stats', adminStatsRoutes);
+api.route('/admin/roadmap', adminRoadmapRoutes);
 // Secciones y links de facultad: rutas bajo /admin/faculties, /admin/faculty-link-sections
 // y /admin/faculty-links. Ver el comentario del archivo.
 api.route('/admin', adminFacultyLinksRoutes);

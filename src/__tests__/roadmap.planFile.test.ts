@@ -134,6 +134,24 @@ describe('validatePlanFile: consistencia', () => {
   });
 });
 
+describe('validatePlanFile: claves únicas', () => {
+  test('rechaza el mismo par con dos tipos distintos para el mismo appliesTo', () => {
+    const prerequisites = [
+      prerequisite('I122', 'I111'),
+      prerequisite('I122', 'I111', { kind: 'final' }),
+    ];
+    expect(errorsOf(planFile({ prerequisites }))).toContain('Correlativa duplicada');
+  });
+
+  test.each([
+    { type: 'finales_previos', offset: 10, source: SOURCE },
+    { type: 'porcentaje_cursadas', subject: 'I212', pct: 60, source: SOURCE },
+  ])('rechaza la regla $type repetida', (rule) => {
+    const blockRules = [rule, rule];
+    expect(errorsOf(planFile({ blockRules }))).toContain('Regla duplicada');
+  });
+});
+
 describe('validatePlanDirectory', () => {
   let dir: string;
 

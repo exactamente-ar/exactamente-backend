@@ -1881,6 +1881,289 @@
         ],
         "additionalProperties": false
       },
+      "PlanBlockRule": {
+        "id": "PlanBlockRule",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "finales_previos"
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "offset"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "porcentaje_cursadas"
+              },
+              "subjectId": {
+                "type": "string"
+              },
+              "pct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "subjectId",
+              "pct"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PlanImportResult": {
+        "id": "PlanImportResult",
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "prerequisites": {
+            "type": "object",
+            "properties": {
+              "added": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "subjectId": {
+                      "type": "string"
+                    },
+                    "requiredSubjectId": {
+                      "type": "string"
+                    },
+                    "appliesTo": {
+                      "type": "string",
+                      "enum": [
+                        "cursar",
+                        "rendir"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "cursada",
+                        "final"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subjectId",
+                    "requiredSubjectId",
+                    "appliesTo",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "modified": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "subjectId": {
+                      "type": "string"
+                    },
+                    "requiredSubjectId": {
+                      "type": "string"
+                    },
+                    "appliesTo": {
+                      "type": "string",
+                      "enum": [
+                        "cursar",
+                        "rendir"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "cursada",
+                        "final"
+                      ]
+                    },
+                    "previousKind": {
+                      "type": "string",
+                      "enum": [
+                        "cursada",
+                        "final"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subjectId",
+                    "requiredSubjectId",
+                    "appliesTo",
+                    "kind",
+                    "previousKind"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "removed": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "subjectId": {
+                      "type": "string"
+                    },
+                    "requiredSubjectId": {
+                      "type": "string"
+                    },
+                    "appliesTo": {
+                      "type": "string",
+                      "enum": [
+                        "cursar",
+                        "rendir"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "cursada",
+                        "final"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subjectId",
+                    "requiredSubjectId",
+                    "appliesTo",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "added",
+              "modified",
+              "removed"
+            ],
+            "additionalProperties": false
+          },
+          "blockRules": {
+            "type": "object",
+            "properties": {
+              "added": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanBlockRule"
+                }
+              },
+              "modified": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanBlockRule"
+                }
+              },
+              "removed": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanBlockRule"
+                }
+              }
+            },
+            "required": [
+              "added",
+              "modified",
+              "removed"
+            ],
+            "additionalProperties": false
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "previous": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "completeness": {
+                        "type": "string",
+                        "enum": [
+                          "complete",
+                          "partial",
+                          "absent"
+                        ]
+                      },
+                      "rendirConfirmed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "completeness",
+                      "rendirConfirmed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "next": {
+                "type": "object",
+                "properties": {
+                  "completeness": {
+                    "type": "string",
+                    "enum": [
+                      "complete",
+                      "partial",
+                      "absent"
+                    ]
+                  },
+                  "rendirConfirmed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "completeness",
+                  "rendirConfirmed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "previous",
+              "next"
+            ],
+            "additionalProperties": false
+          },
+          "warnings": {
+            "description": "Cantidad de materias por año, para comparar",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "prerequisites",
+          "blockRules",
+          "settings",
+          "warnings"
+        ],
+        "additionalProperties": false
+      },
       "ErrorResponse": {
         "id": "ErrorResponse",
         "type": "object",
@@ -9701,6 +9984,354 @@
           },
           "403": {
             "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/roadmap/plans/{planId}/import": {
+      "post": {
+        "operationId": "postApiV1AdminRoadmapPlansByPlanIdImport",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Importar un Archivo de plan",
+        "description": "El cuerpo es el Archivo de plan (formato en `data/plans/README.md`). Reemplaza las correlativas, reglas y completitud del plan; no crea ni modifica materias. `dryRun=true` devuelve el diff sin escribir; `dryRun` es obligatorio. Las materias del archivo tienen que estar en el plan y ninguna puede requerir una posterior.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "planId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cambios aplicados, o por aplicar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "prerequisites": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "requiredSubjectId": {
+                                "type": "string"
+                              },
+                              "appliesTo": {
+                                "type": "string",
+                                "enum": [
+                                  "cursar",
+                                  "rendir"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "cursada",
+                                  "final"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "requiredSubjectId",
+                              "appliesTo",
+                              "kind"
+                            ]
+                          }
+                        },
+                        "modified": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "requiredSubjectId": {
+                                "type": "string"
+                              },
+                              "appliesTo": {
+                                "type": "string",
+                                "enum": [
+                                  "cursar",
+                                  "rendir"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "cursada",
+                                  "final"
+                                ]
+                              },
+                              "previousKind": {
+                                "type": "string",
+                                "enum": [
+                                  "cursada",
+                                  "final"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "requiredSubjectId",
+                              "appliesTo",
+                              "kind",
+                              "previousKind"
+                            ]
+                          }
+                        },
+                        "removed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "requiredSubjectId": {
+                                "type": "string"
+                              },
+                              "appliesTo": {
+                                "type": "string",
+                                "enum": [
+                                  "cursar",
+                                  "rendir"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "cursada",
+                                  "final"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "requiredSubjectId",
+                              "appliesTo",
+                              "kind"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "added",
+                        "modified",
+                        "removed"
+                      ]
+                    },
+                    "blockRules": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PlanBlockRule"
+                          }
+                        },
+                        "modified": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PlanBlockRule"
+                          }
+                        },
+                        "removed": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PlanBlockRule"
+                          }
+                        }
+                      },
+                      "required": [
+                        "added",
+                        "modified",
+                        "removed"
+                      ]
+                    },
+                    "settings": {
+                      "type": "object",
+                      "properties": {
+                        "previous": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "completeness": {
+                                  "type": "string",
+                                  "enum": [
+                                    "complete",
+                                    "partial",
+                                    "absent"
+                                  ]
+                                },
+                                "rendirConfirmed": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "completeness",
+                                "rendirConfirmed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next": {
+                          "type": "object",
+                          "properties": {
+                            "completeness": {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "partial",
+                                "absent"
+                              ]
+                            },
+                            "rendirConfirmed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "completeness",
+                            "rendirConfirmed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "previous",
+                        "next"
+                      ]
+                    },
+                    "warnings": {
+                      "description": "Cantidad de materias por año, para comparar",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "dryRun",
+                    "prerequisites",
+                    "blockRules",
+                    "settings",
+                    "warnings"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación fallida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token o token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "description": "Mensaje descriptivo, apto para mostrar al usuario",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
             "content": {
               "application/json": {
                 "schema": {
