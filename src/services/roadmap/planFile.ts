@@ -37,7 +37,8 @@ function consistencyErrors({ subjects, prerequisites, blockRules }: PlanFile): s
 
   for (const { subject, requires, appliesTo, kind } of prerequisites) {
     const row = `${label(subject)} requiere ${label(requires)} (${appliesTo}, ${kind})`;
-    const key = JSON.stringify([subject, requires, appliesTo, kind]);
+    // `kind` no es parte de la clave: `final` ya implica `cursada`.
+    const key = JSON.stringify([subject, requires, appliesTo]);
     if (seen.has(key)) errors.push(`Correlativa duplicada: ${row}`);
     seen.add(key);
 
@@ -51,7 +52,13 @@ function consistencyErrors({ subjects, prerequisites, blockRules }: PlanFile): s
     requirements.set(subject, required.add(requires));
   }
 
+  const rules = new Set<string>();
   for (const rule of blockRules) {
+    const name =
+      rule.type === 'porcentaje_cursadas' ? `${rule.type} ${label(rule.subject)}` : rule.type;
+    if (rules.has(name)) errors.push(`Regla duplicada: ${name}`);
+    rules.add(name);
+
     if (rule.type === 'porcentaje_cursadas' && !names.has(rule.subject)) {
       errors.push(`Referencia inexistente ${rule.subject}: regla porcentaje_cursadas`);
     }
@@ -96,7 +103,7 @@ export async function validatePlanDirectory(
   const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort();
 
   const results = await Promise.all(
-    files.map(async (file) => {
+    files.map(async (file): Promise<{ file: string; errors: string[]; planId?: string }> => {
       const content = await readFile(join(dir, file), 'utf8');
       let json: unknown;
       try {
@@ -105,9 +112,22 @@ export async function validatePlanDirectory(
         return { file, errors: [`JSON inválido: ${(error as Error).message}`] };
       }
       const result = validatePlanFile(json);
-      return { file, errors: result.ok ? [] : result.errors };
+      return result.ok
+        ? { file, errors: [], planId: result.plan.planId }
+        : { file, errors: result.errors };
     }),
   );
 
-  return results.filter((result) => result.errors.length > 0);
+  // Dos archivos del mismo plan se pisarían al importar.
+  const fileByPlanId = new Map<string, string>();
+  for (const { file, errors, planId } of results) {
+    if (!planId) continue;
+    const other = fileByPlanId.get(planId);
+    if (other) errors.push(`planId duplicado ${planId}: ya está en ${other}`);
+    else fileByPlanId.set(planId, file);
+  }
+
+  return results
+    .filter((result) => result.errors.length > 0)
+    .map(({ file, errors }) => ({ file, errors }));
 }

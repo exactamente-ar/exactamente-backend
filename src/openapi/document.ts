@@ -53,6 +53,9 @@ const namedSchemas: Record<string, z.ZodType> = {
   ModerationLeadTime: S.ModerationLeadTimeSchema,
   PendingQueueAge: S.PendingQueueAgeSchema,
   AdminModeration: S.AdminModerationSchema,
+  // Plan interactivo
+  PlanBlockRule: S.PlanBlockRuleSchema,
+  PlanImportResult: S.PlanImportResultSchema,
   ErrorResponse: S.ErrorResponseSchema,
 };
 

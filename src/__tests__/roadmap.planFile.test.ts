@@ -134,6 +134,24 @@ describe('validatePlanFile: consistencia', () => {
   });
 });
 
+describe('validatePlanFile: claves únicas', () => {
+  test('rechaza el mismo par con dos tipos distintos para el mismo appliesTo', () => {
+    const prerequisites = [
+      prerequisite('I122', 'I111'),
+      prerequisite('I122', 'I111', { kind: 'final' }),
+    ];
+    expect(errorsOf(planFile({ prerequisites }))).toContain('Correlativa duplicada');
+  });
+
+  test.each([
+    { type: 'finales_previos', offset: 10, source: SOURCE },
+    { type: 'porcentaje_cursadas', subject: 'I212', pct: 60, source: SOURCE },
+  ])('rechaza la regla $type repetida', (rule) => {
+    const blockRules = [rule, rule];
+    expect(errorsOf(planFile({ blockRules }))).toContain('Regla duplicada');
+  });
+});
+
 describe('validatePlanDirectory', () => {
   let dir: string;
 
@@ -155,6 +173,26 @@ describe('validatePlanDirectory', () => {
     expect(failures.map((f) => f.file)).toEqual(['ciclo.json', 'roto.json']);
     expect(failures[0].errors.join()).toContain('Ciclo');
     expect(failures[1].errors.join()).toContain('JSON');
+  });
+});
+
+describe('validatePlanDirectory: un archivo por plan', () => {
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'plans-'));
+    await writeFile(join(dir, 'a.json'), JSON.stringify(planFile()));
+    await writeFile(join(dir, 'b.json'), JSON.stringify(planFile()));
+  });
+
+  afterAll(() => rm(dir, { recursive: true, force: true }));
+
+  // Importar el segundo pisaría los datos del primero.
+  test('rechaza dos archivos con el mismo planId', async () => {
+    const failures = await validatePlanDirectory(dir);
+    expect(failures).toEqual([
+      { file: 'b.json', errors: ['planId duplicado plan-sistemas-2023: ya está en a.json'] },
+    ]);
   });
 });
 
